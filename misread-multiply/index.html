@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>看错数字的乘法 · 动画讲解</title>
+<link rel="stylesheet" href="/shared/theme.css" />
+<style>
+  :root{
+    --ink:var(--text); --ink2:var(--muted); --ink3:#8a97a8;
+    --line:var(--border); --line2:#eef1f6;
+    --blue:var(--accent); --bluebg:var(--accent-soft);
+    --orange:#ea580c; --orangebg:#fff1e7;
+    --red:#dc2626; --redbg:#fdecec;
+    --green:#15803d; --greenbg:#e8f6ec;
+    --violet:#7c3aed; --violetbg:#f1ecfe;
+    --r:var(--radius);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{-webkit-font-smoothing:antialiased;line-height:1.7}
+  .wrap{max-width:960px;margin:0 auto;padding:26px 20px 80px}
+  .hero .q{margin:0 0 8px;font-size:19px;line-height:1.9}
+  .hero .q b{color:var(--red);background:var(--redbg);padding:1px 8px;border-radius:7px;margin:0 2px}
+  .hero .sub{margin:0 0 20px;color:var(--ink2);font-size:14.5px}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+        padding:20px 22px;margin-bottom:20px;box-shadow:0 1px 2px rgba(16,24,40,.03)}
+  .card h2{font-size:18px;margin:0 0 6px}
+  .muted{color:var(--ink2)} .small{font-size:13.5px}
+
+  /* ---- 步骤条与控制 ---- */
+  .stage-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .steps{display:flex;gap:7px;flex-wrap:wrap}
+  .step-chip{border:1px solid var(--line);background:#fff;color:var(--ink2);font-family:inherit;
+    font-size:13px;font-weight:600;padding:7px 12px;border-radius:9px;cursor:pointer;transition:.16s;white-space:nowrap}
+  .step-chip:hover{border-color:#b9c8e4;background:#f8fafd}
+  .step-chip.on{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 4px 12px rgba(37,99,235,.2)}
+  .step-chip.done{background:var(--bluebg);border-color:#cddcff;color:#1e40af}
+  .ctrls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .btn{border:1px solid var(--line);background:#fff;color:var(--ink);font-family:inherit;font-size:13.5px;
+    font-weight:600;padding:8px 14px;border-radius:9px;cursor:pointer;transition:.15s}
+  .btn:hover{border-color:var(--blue);color:var(--blue)}
+  .btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+  .btn.primary:hover{color:#fff;filter:brightness(1.06)}
+  .btn:disabled{opacity:.45;cursor:default}
+  .tts{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink2);cursor:pointer;user-select:none}
+  .tts input{accent-color:var(--blue)}
+
+  /* ---- 舞台 ---- */
+  .board{background:linear-gradient(180deg,#fbfcfe,#f7f9fd);border:1px solid var(--line2);
+         border-radius:14px;padding:24px 18px 18px;min-height:330px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start}
+  .narr{margin-top:14px;border:1px solid var(--line2);background:#fff;border-radius:12px;padding:12px 16px;width:100%}
+  .narr .nl{font-size:15px;color:var(--ink);padding:3px 0;opacity:0;transform:translateY(6px);transition:.4s}
+  .narr .nl.show{opacity:1;transform:none}
+  .narr .nl b{color:var(--orange)}
+  .narr .nl em{font-style:normal;color:var(--blue);font-weight:700}
+
+  .fade{opacity:0;transform:translateY(10px) scale(.96);transition:opacity .5s,transform .5s}
+  .fade.show{opacity:1;transform:none}
+  .pop{opacity:0;transform:scale(.6);transition:transform .45s cubic-bezier(.2,1.5,.4,1),opacity .3s}
+  .pop.show{opacity:1;transform:scale(1)}
+
+  /* 算式卡 */
+  .eq-cards{display:flex;gap:26px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+  .eq-card{border-radius:16px;padding:18px 26px;text-align:center;min-width:230px;border:2px solid}
+  .eq-card.good{border-color:var(--blue);background:var(--bluebg)}
+  .eq-card.bad{border-color:var(--orange);background:var(--orangebg)}
+  .eq-card .tag{font-size:13px;font-weight:700;margin-bottom:8px}
+  .eq-card.good .tag{color:var(--blue)} .eq-card.bad .tag{color:var(--orange)}
+  .eq-card .expr{font:700 34px/1.3 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink)}
+  .eq-card .expr .q{color:var(--violet)}
+  .eq-badge{margin-top:18px;background:var(--redbg);color:var(--red);font-weight:700;font-size:15px;
+    padding:8px 18px;border-radius:999px}
+
+  /* 数位对比 */
+  .cmp{display:flex;gap:14px;justify-content:center;margin-top:4px}
+  .cmp-col{text-align:center}
+  .dgt{width:62px;height:66px;border-radius:13px;display:flex;align-items:center;justify-content:center;
+    font:700 34px/1 ui-monospace,SFMono-Regular,Menlo,monospace;border:2px solid}
+  .dgt.o{border-color:#f3b78f;background:#fff7f0;color:var(--orange)}
+  .dgt.b{border-color:#a8bff0;background:#f6f9ff;color:var(--blue)}
+  .dgt.same{border-color:#9fd3ae;background:#f0faf2;color:var(--green)}
+  .cmp-label{font-size:12px;color:var(--ink3);margin:6px 0 4px;font-weight:600}
+  .cmp-note{font-size:12.5px;font-weight:700;margin-top:6px;min-height:22px}
+  .cmp-note.ok{color:var(--green)} .cmp-note.diff{color:var(--red);background:var(--redbg);
+    border-radius:999px;padding:2px 12px}
+  .big-eq{margin-top:22px;font:700 30px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink);
+    background:#fff;border:2px solid var(--orange);border-radius:14px;padding:14px 26px}
+  .big-eq .res{color:var(--orange)}
+
+  /* 累积 5 的方块 */
+  .stack{display:flex;flex-direction:column-reverse;gap:8px;align-items:center;margin-top:10px;min-height:150px;justify-content:center}
+  .srow{display:flex;align-items:center;gap:10px}
+  .srow .lbl{font-size:13.5px;color:var(--ink2);width:96px;text-align:right}
+  .blk{width:64px;height:30px;border-radius:8px;background:var(--orangebg);border:2px solid #f3b78f;
+    color:var(--orange);font:700 16px/26px ui-monospace,SFMono-Regular,Menlo,monospace;text-align:center}
+  .cum{margin-left:6px;font:700 20px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink)}
+  .counter{font:700 44px/1 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--orange);margin-top:14px}
+  .counter .u{font-size:16px;color:var(--ink2);font-weight:600}
+
+  /* 竖式乘法 */
+  .vert{display:grid;grid-template-columns:repeat(4,58px);gap:4px;justify-content:center;margin-top:8px;
+    font:700 32px/58px ui-monospace,SFMono-Regular,Menlo,monospace;text-align:center}
+  .vc{border-radius:10px;transition:.3s;color:var(--ink)}
+  .vc.empty{visibility:hidden}
+  .vc.hl{background:var(--bluebg);box-shadow:0 0 0 3px rgba(37,99,235,.18)}
+  .vc.res{color:var(--blue);background:var(--bluebg)}
+  .vc.carry{position:relative;font-size:15px;line-height:24px;height:28px;color:var(--red);align-self:end}
+  .vc.op{color:var(--ink2)}
+  .calc-note{margin-top:14px;font-size:15px;font-weight:600;color:var(--ink);min-height:26px;text-align:center}
+  .calc-note b{color:var(--blue)} .calc-note .c{color:var(--red)}
+  .answer-pop{margin-top:16px;background:var(--greenbg);border:2px solid #9fd3ae;color:var(--green);
+    font:700 26px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace;border-radius:14px;padding:12px 30px}
+
+  /* 对比条：把 480～520 这一小段放大，差额 20 才看得清 */
+  .bars{width:100%;max-width:600px;margin-top:8px}
+  .zoom-note{font-size:13px;color:var(--ink2);margin-bottom:10px;line-height:1.6;background:#fafbfd;
+    border:1px solid var(--line2);border-radius:9px;padding:7px 12px}
+  .zoom-note b{color:var(--orange)}
+  .bar-row{margin:12px 0 0}
+  .bar-row .bl{font-size:13.5px;font-weight:700;margin-bottom:5px;color:var(--ink2)}
+  .bar-track{position:relative;background:#eef1f6;border:1px solid var(--line2);
+    border-radius:999px;height:38px;overflow:hidden}
+  .bar-fill{position:absolute;left:0;top:0;height:100%;border-radius:999px;display:flex;align-items:center;justify-content:flex-end;
+    padding-right:12px;color:#fff;font:700 15px ui-monospace,SFMono-Regular,Menlo,monospace;
+    transition:width 1s cubic-bezier(.3,.8,.3,1)}
+  .bar-fill.blue{background:linear-gradient(90deg,#3b82f6,#2563eb)}
+  .bar-fill.orange{background:linear-gradient(90deg,#fb923c,#ea580c)}
+  .bar-extra{position:absolute;left:40%;top:0;height:100%;border-left:2px solid #fff;
+    background:repeating-linear-gradient(45deg,#fecaca,#fecaca 6px,#fdecec 6px,#fdecec 12px);
+    display:flex;align-items:center;justify-content:center;gap:10px;white-space:nowrap;
+    color:var(--red);font:700 14px ui-monospace,SFMono-Regular,Menlo,monospace;
+    transition:width 1s cubic-bezier(.3,.8,.3,1)}
+  .z-guide{position:absolute;left:40%;top:0;height:100%;border-left:2px dashed rgba(31,41,55,.5);
+    z-index:3;pointer-events:none}
+  .axis{position:relative;height:24px;margin-top:6px;font:600 12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink3)}
+  .axis span{position:absolute;top:0;transform:translateX(-50%);white-space:nowrap}
+  .axis span.s0{transform:none}
+  .axis span.s100{transform:translateX(-100%)}
+  .axis span.hl{color:var(--red);font-weight:700}
+  .final-badge{margin-top:22px;background:var(--greenbg);border:2px solid #9fd3ae;color:var(--green);
+    font-size:20px;font-weight:700;border-radius:14px;padding:12px 28px}
+
+  /* 方法总结 */
+  .method{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px}
+  .m-item{flex:1 1 220px;border:1px solid var(--line2);border-radius:12px;padding:14px 16px;background:#fafbfd}
+  .m-item .n{display:inline-flex;width:26px;height:26px;border-radius:999px;background:var(--blue);color:#fff;
+    align-items:center;justify-content:center;font-weight:700;font-size:14px;margin-right:8px}
+  .m-item h3{margin:0 0 4px;font-size:15px;display:flex;align-items:center}
+  .m-item p{margin:0;font-size:13.5px;color:var(--ink2)}
+  .m-item .ex{margin-top:6px;font:700 14px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--blue)}
+  .rhyme{margin-top:14px;background:var(--violetbg);border:1px solid #dccdfa;color:#5b21b6;
+    border-radius:12px;padding:10px 16px;font-size:15px;font-weight:700;text-align:center}
+
+  /* 练一练 */
+  .quiz-head{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:10px}
+  .quiz-prog{font-size:13px;font-weight:700;color:var(--ink2)}
+  .quiz-prog b{color:var(--blue)}
+  .quiz-q{font-size:16px;line-height:2;background:#fafbfd;border:1px solid var(--line2);border-radius:12px;padding:14px 18px}
+  .quiz-q b{color:var(--red);background:var(--redbg);padding:1px 7px;border-radius:6px}
+  .ans-row{display:flex;gap:18px;flex-wrap:wrap;margin:16px 0 6px}
+  .ans-item{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600}
+  .ans-item input{width:110px;font:700 20px ui-monospace,SFMono-Regular,Menlo,monospace;text-align:center;
+    border:2px solid var(--line);border-radius:10px;padding:8px 6px;outline:none}
+  .ans-item input:focus{border-color:var(--blue)}
+  .ans-item input.ok{border-color:var(--green);background:var(--greenbg)}
+  .ans-item input.bad{border-color:var(--red);background:var(--redbg)}
+  .fb{margin-top:12px;border-radius:12px;padding:12px 16px;font-size:14.5px;display:none}
+  .fb.ok{display:block;background:var(--greenbg);color:#166534;border:1px solid #bfe3c8}
+  .fb.no{display:block;background:var(--redbg);color:#b91c1c;border:1px solid #f3c1c1}
+  .fb .sol{margin-top:8px;padding-top:8px;border-top:1px dashed rgba(0,0,0,.15);font-size:14px;line-height:2}
+  .fb .sol b{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .quiz-stats{font-size:13.5px;color:var(--ink2);margin-top:10px}
+  .quiz-stats b{color:var(--green)}
+
+  @media (max-width:560px){
+    .wrap{padding:18px 12px 60px}
+    .dgt{width:50px;height:56px;font-size:28px}
+    .vert{grid-template-columns:repeat(4,50px);font-size:27px;line-height:52px}
+    .eq-card{min-width:0;flex:1 1 100%}
+  }
+</style>
+<script src="/version-check.js" defer></script>
+</head>
+<body>
+<header class="site-topbar">
+  <a class="brand" href="../"><span class="arrow">←</span> Static Tools</a>
+  <h1 class="title">看错数字的乘法 · 动画讲解</h1>
+  <span class="cat">教育</span>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <p class="q">凡凡在计算 <b>124 × 一个一位数</b> 时，把 124 错看成了 <b>129</b>，所得的结果比正确的结果<b>大 20</b>。正确的结果应该是多少？</p>
+    <p class="sub">三年级 · 乘法应用题。不用方程，跟着动画走五步：看懂题 → 找差 → 分一分 → 算结果 → 验一验。</p>
+  </section>
+
+  <section class="card">
+    <h2>动画剧场</h2>
+    <p class="muted small" style="margin:0 0 14px">点「下一步」一小步一小步地看；也可以点「播放完整动画」从头连续看完。</p>
+    <div class="stage-head">
+      <div class="steps" id="chips"></div>
+      <div class="ctrls">
+        <label class="tts"><input type="checkbox" id="ttsToggle"> 朗读讲解</label>
+        <button class="btn" id="btnReplay">重看本步</button>
+        <button class="btn primary" id="btnPlayAll">播放完整动画</button>
+      </div>
+    </div>
+    <div class="board" id="stage"></div>
+    <div class="narr" id="narr"></div>
+    <div class="ctrls" style="margin-top:14px;justify-content:center">
+      <button class="btn" id="btnPrev">← 上一步</button>
+      <button class="btn primary" id="btnNext">下一步 →</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>方法总结 · 三步口诀</h2>
+    <p class="muted small">这一类「看错数」的题，都这样想：</p>
+    <div class="method">
+      <div class="m-item">
+        <h3><span class="n">1</span>先求差</h3>
+        <p>看错的数 − 正确的数，算出<strong>每乘一次多算了多少</strong>。</p>
+        <div class="ex">129 − 124 = 5</div>
+      </div>
+      <div class="m-item">
+        <h3><span class="n">2</span>再分一分</h3>
+        <p>多出来的总成绩里，每份是差，看看一共有几份——那份数就是<strong>乘的那个一位数</strong>。</p>
+        <div class="ex">20 ÷ 5 = 4</div>
+      </div>
+      <div class="m-item">
+        <h3><span class="n">3</span>算正确结果</h3>
+        <p>用<strong>正确的数</strong>去乘这个一位数。</p>
+        <div class="ex">124 × 4 = 496</div>
+      </div>
+    </div>
+    <div class="rhyme">看错数，先求差；多出来，除以它；商是几，就乘几，正确答案顶呱呱！</div>
+    <p class="muted small" style="margin:10px 0 0">小提醒（把「多」换成「少」也一样）：如果看错后结果比正确答案<strong>小</strong>，说明每乘一次<strong>少</strong>算了「差」那么多，后面的分法完全相同。</p>
+  </section>
+
+  <section class="card">
+    <h2>练一练</h2>
+    <div class="quiz-head">
+      <div class="quiz-prog">第 <b id="qIdx">1</b> / <span id="qTotal">5</span> 题</div>
+      <button class="btn" id="btnNewQuiz">换一批题</button>
+    </div>
+    <div class="quiz-q" id="quizQ"></div>
+    <div class="ans-row">
+      <label class="ans-item">乘的那个一位数是 <input id="ansN" inputmode="numeric" autocomplete="off"></label>
+      <label class="ans-item">正确的结果是 <input id="ansR" inputmode="numeric" autocomplete="off"></label>
+    </div>
+    <div class="ctrls" style="margin-top:4px">
+      <button class="btn primary" id="btnCheck">检查答案</button>
+      <button class="btn" id="btnNextQ" style="display:none">下一题 →</button>
+    </div>
+    <div class="fb" id="fb"></div>
+    <div class="quiz-stats" id="qStats"></div>
+  </section>
+</main>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- 工具 ---------- */
+  var timers = [];
+  function later(fn, ms){ timers.push(setTimeout(fn, ms)); }
+  function clearTimers(){ timers.forEach(clearTimeout); timers = []; }
+  function h(tag, cls, html){
+    var el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (html != null) el.innerHTML = html;
+    return el;
+  }
+  function narrLine(html){
+    var p = h('div', 'nl', html);
+    narr.appendChild(p);
+    later(function(){ p.classList.add('show'); }, 30);
+    return p;
+  }
+  var narr = document.getElementById('narr');
+  var stage = document.getElementById('stage');
+  var ttsOn = false;
+
+  function speak(text){
+    if (!ttsOn || !('speechSynthesis' in window)) return;
+    try{
+      speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(text.replace(/<[^>]*>/g,''));
+      u.lang = 'zh-CN'; u.rate = 0.95;
+      speechSynthesis.speak(u);
+    }catch(e){}
+  }
+  function clearSpeak(){ if ('speechSynthesis' in window) try{ speechSynthesis.cancel(); }catch(e){} }
+
+  /* ---------- 五个步骤 ---------- */
+
+  // ① 先看懂题目
+  function step1(){
+    var cards = h('div','eq-cards');
+    var cGood = h('div','eq-card good fade','<div class="tag">本来要算的（正确的）</div><div class="expr">124 × <span class="q">?</span></div>');
+    var cBad  = h('div','eq-card bad fade','<div class="tag">凡凡算的（看错了）</div><div class="expr"><s style="color:#c2410c">124</s> → 129 × <span class="q">?</span></div>');
+    cards.appendChild(cGood); cards.appendChild(cBad);
+    stage.appendChild(cards);
+    var badge = h('div','eq-badge pop','看错后算出的结果，比正确结果 大 20');
+    stage.appendChild(badge);
+
+    speak('凡凡本来要算一百二十四乘一个一位数，可她把一百二十四看错成了一百二十九。这样算出来的结果，比正确答案大了二十。我们先弄清楚题目说的是什么。');
+    narrLine('凡凡本来要算：<em>124 × 一个一位数</em>（那个一位数现在还不知道）。');
+    later(function(){ cGood.classList.add('show'); }, 500);
+    later(function(){ narrLine('可她粗心把 <em>124</em> 看成了 <b>129</b>。'); cBad.classList.add('show'); }, 2200);
+    later(function(){ narrLine('这样算出来的结果，<b>比正确答案大 20</b>。'); badge.classList.add('show'); }, 4000);
+    return 6500;
+  }
+
+  // ② 124 和 129 差多少
+  function step2(){
+    speak('我们一个数位一个数位地比。百位都是一，十位都是二，只有个位不一样：四变成了九。所以一百二十九比一百二十四，多了五。');
+    var wrap = h('div','');
+    var cmp = h('div','cmp');
+    var cols = [
+      {o:'1', b:'1', note:'一样 ✓', ok:true},
+      {o:'2', b:'2', note:'一样 ✓', ok:true},
+      {o:'9', b:'4', note:'多了 5！', ok:false}
+    ];
+    var colEls = cols.map(function(c, i){
+      var col = h('div','cmp-col');
+      col.appendChild(h('div','cmp-label', i===0?'百位':(i===1?'十位':'个位')));
+      var do_ = h('div','dgt o fade', c.o);
+      var db  = h('div','dgt b fade', c.b);
+      col.appendChild(do_); col.appendChild(db);
+      var note = h('div','cmp-note ' + (c.ok?'ok':'diff'), c.note);
+      col.appendChild(note);
+      cmp.appendChild(col);
+      return {do_:do_, db:db, note:note, ok:c.ok};
+    });
+    wrap.appendChild(cmp);
+    wrap.appendChild(h('div','cmp-label','上排：凡凡看错的 129　　下排：正确的 124'));
+    var eq = h('div','big-eq pop','129 − 124 = <span class="res">5</span>');
+    wrap.appendChild(eq);
+    stage.appendChild(wrap);
+
+    narrLine('把 129 和 124 <em>一个位一个位地比</em>：');
+    later(function(){
+      colEls.forEach(function(c){ c.do_.classList.add('show'); c.db.classList.add('show'); });
+    }, 800);
+    later(function(){
+      narrLine('百位、十位都<em>一样</em>，只有个位不一样：4 变成了 9。');
+      colEls[0].do_.classList.add('same'); colEls[0].db.classList.add('same');
+      colEls[1].do_.classList.add('same'); colEls[1].db.classList.add('same');
+    }, 2600);
+    later(function(){
+      narrLine('所以 <em>129 比 124 多 5</em> —— 凡凡每次乘，都<b>多算了 5</b>！');
+      colEls[2].note.style.visibility = 'visible';
+      eq.classList.add('show');
+    }, 4800);
+    colEls[2].note.style.visibility = 'hidden';
+    return 6800;
+  }
+
+  // ③ 多出来的 20 是怎么来的
+  function step3(){
+    speak('看错以后，每乘一次就多算一个五。到底乘了几次呢？我们把多的二十，五个五个地分一分：五、十、十五、二十。二十里面有四个五，说明乘了四次，那个一位数就是四。');
+    var cum = 0, rows = 4;
+    var stack = h('div','stack');
+    var counter = h('div','counter','<span id="cumN">0</span> <span class="u">多算的加起来</span>');
+    stage.appendChild(h('div','cmp-label','每乘一次，就多算一个 5。多的 20 里有几个 5，就乘了几次！'));
+    stage.appendChild(stack);
+    stage.appendChild(counter);
+
+    var i, delay = 900;
+    for (i = 1; i <= rows; i++){
+      (function(k){
+        later(function(){
+          var row = h('div','srow pop',
+            '<span class="lbl">第 ' + k + ' 次乘</span><span class="blk">+5</span>');
+          cum += 5;
+          row.appendChild(h('span','cum','共 ' + cum));
+          stack.appendChild(row);
+          later(function(){ row.classList.add('show'); }, 20);
+          var nEl = counter.querySelector('#cumN');
+          nEl.textContent = cum;
+          nEl.style.transform = 'scale(1.25)';
+          nEl.style.transition = 'none';
+          later(function(){ nEl.style.transition = 'transform .3s'; nEl.style.transform = ''; }, 60);
+          if (k === rows){
+            later(function(){
+              narrLine('<em>5 + 5 + 5 + 5 = 20</em>：20 里有 <b>4 个</b> 5，说明乘了 4 次！');
+              var eq = h('div','big-eq pop','20 ÷ 5 = <span class="res">4</span>　那个一位数就是 4！');
+              stage.appendChild(eq);
+              later(function(){ eq.classList.add('show'); }, 30);
+            }, 700);
+          }
+        }, delay);
+        delay += 1100;
+      })(i);
+    }
+    narrLine('看错以后，<em>每乘一次就多算 5</em>。那到底乘了几次呢？');
+    return 8500;
+  }
+
+  // ④ 算出正确结果
+  function step4(){
+    speak('现在可以算正确的结果了。用竖式算一百二十四乘四：四乘四得十六，个位写六，向十位进一；二乘四得八，加进的一得九；一乘四得四。所以一百二十四乘四等于四百九十六。');
+    var cells = {};
+    var vert = h('div','vert');
+    var layout = [
+      ['','','carry1',''],      // 进位的 1（写在十位上方）
+      ['','h1','h2','h3'],      // 124
+      ['op','','','v4'],        // × 在最左，乘数 4 对准个位
+      ['','r1','r2','r3'],      // 496
+    ];
+    layout.forEach(function(row){
+      row.forEach(function(key){
+        var c = h('div','vc ' + (key ? '' : 'empty') + (key === 'carry1' ? ' carry' : ''));
+        c.dataset.key = key;
+        if (key) cells[key] = c;
+        vert.appendChild(c);
+      });
+    });
+    cells.h1.textContent = '1'; cells.h2.textContent = '2'; cells.h3.textContent = '4';
+    cells.op.textContent = '×'; cells.v4.textContent = '4';
+    stage.appendChild(vert);
+    var note = h('div','calc-note','');
+    stage.appendChild(note);
+    var ans = h('div','answer-pop pop','124 × 4 = 496');
+    stage.appendChild(ans);
+
+    function showKey(k){ cells[k].classList.add('show'); }
+    Object.keys(cells).forEach(function(k){ cells[k].classList.add('fade'); });
+
+    narrLine('一个数是 <em>4</em>，现在用<strong>正确的 124</strong> 乘它：');
+    later(function(){
+      ['h1','h2','h3','op','v4'].forEach(showKey);
+    }, 600);
+    later(function(){
+      cells.h3.classList.add('hl');
+      note.innerHTML = '个位：<b>4 × 4 = 16</b>，写 <b>6</b>，向十位 <span class="c">进 1</span>';
+      cells.r3.textContent = '6'; showKey('r3'); cells.r3.classList.add('hl');
+      cells.carry1.textContent = '1'; showKey('carry1');
+    }, 2200);
+    later(function(){
+      cells.h3.classList.remove('hl'); cells.r3.classList.remove('hl'); cells.r3.classList.add('res');
+      cells.h2.classList.add('hl');
+      note.innerHTML = '十位：<b>2 × 4 = 8</b>，再加进来的 <span class="c">1</span>，<b>8 + 1 = 9</b>';
+      cells.r2.textContent = '9'; showKey('r2'); cells.r2.classList.add('hl');
+    }, 4600);
+    later(function(){
+      cells.h2.classList.remove('hl'); cells.r2.classList.remove('hl'); cells.r2.classList.add('res');
+      cells.h1.classList.add('hl');
+      note.innerHTML = '百位：<b>1 × 4 = 4</b>';
+      cells.r1.textContent = '4'; showKey('r1'); cells.r1.classList.add('hl');
+    }, 7000);
+    later(function(){
+      cells.h1.classList.remove('hl'); cells.r1.classList.remove('hl');
+      ['r1','r2','r3'].forEach(function(k){ cells[k].classList.add('res'); });
+      note.innerHTML = '<b>124 × 4 = 496</b> —— 这才是正确的结果！';
+      ans.classList.add('show');
+    }, 9000);
+    return 11500;
+  }
+
+  // ⑤ 验一验
+  function step5(){
+    speak('最后验一验。看错后算的是一百二十九乘四，等于五百一十六。五百一十六减四百九十六，正好是二十。和题目说的一样，说明我们算对了。正确的结果是四百九十六。');
+    var eq = h('div','big-eq fade','验算：129 × 4 = <span class="res">516</span>');
+    stage.appendChild(eq);
+    var bars = h('div','bars');
+    bars.appendChild(h('div','zoom-note',
+      '两条前面 <b>0～480</b> 一样长，这里只把 <b>480～520</b> 这一小段放大看，多出来的 20 就清清楚楚啦！'));
+    function bar(label, cls, withExtra){
+      var row = h('div','bar-row fade');
+      row.appendChild(h('div','bl', label));
+      var track = h('div','bar-track');
+      var fill = h('div','bar-fill ' + cls, '496');
+      fill.style.width = '0%';
+      track.appendChild(fill);
+      if (withExtra){
+        var ex = h('div','bar-extra', '多 20');
+        ex.style.width = '0%';
+        track.appendChild(ex);
+        row._ex = ex;
+      }
+      track.appendChild(h('div','z-guide'));
+      row._fill = fill;
+      row.appendChild(track);
+      bars.appendChild(row);
+      return row;
+    }
+    var r1 = bar('正确的结果', 'blue', false);
+    var r2 = bar('凡凡算出来的（看错了）', 'orange', true);
+    bars.appendChild(h('div','axis',
+      '<span class="s0">480</span><span style="left:40%">496</span>' +
+      '<span class="hl" style="left:90%">516</span><span class="s100" style="left:100%">520</span>'));
+    stage.appendChild(bars);
+    var fin = h('div','final-badge pop','答：正确的结果是 496。');
+    stage.appendChild(fin);
+    var eq2 = h('div','big-eq pop','516 − 496 = <span class="res">20</span> ✓');
+    eq2.style.marginTop = '10px';
+
+    narrLine('最后<em>验一验</em>：凡凡看错后算的是 <em>129 × 4 = 516</em>。');
+    later(function(){ eq.classList.add('show'); }, 400);
+    later(function(){
+      r1.classList.add('show'); r2.classList.add('show');
+      r1._fill.style.width = '40%';       // 480 → 496（两条一样长的部分）
+      r2._fill.style.width = '40%';
+      r2._ex.style.width = '50%';         // 496 → 516：多出来的 20
+      narrLine('两条到 <em>496</em> 都是一样长的；橙色还多出<b>一小段 20</b>，一直走到 516。');
+    }, 1800);
+    later(function(){
+      narrLine('<em>516 − 496 = 20</em>，正好多 20，和题目说的一样 —— 算对了！');
+      stage.appendChild(eq2);
+      later(function(){ eq2.classList.add('show'); }, 30);
+    }, 4200);
+    later(function(){
+      narrLine('<em>答：正确的结果是 496。</em>记住三步口诀：先求差 → 多的除以差 → 再乘正确的数。');
+      fin.classList.add('show');
+    }, 6400);
+    return 9000;
+  }
+
+  var STEPS = [
+    {name:'① 先看懂题目', run:step1, dur:6800},
+    {name:'② 129 和 124 差多少', run:step2, dur:7000},
+    {name:'③ 多的 20 哪来的', run:step3, dur:8700},
+    {name:'④ 算正确结果', run:step4, dur:11700},
+    {name:'⑤ 验一验', run:step5, dur:9200}
+  ];
+
+  /* ---------- 步骤控制 ---------- */
+  var chips = document.getElementById('chips');
+  var cur = -1, playing = false;
+  var btnPrev = document.getElementById('btnPrev'),
+      btnNext = document.getElementById('btnNext'),
+      btnReplay = document.getElementById('btnReplay'),
+      btnPlayAll = document.getElementById('btnPlayAll');
+
+  STEPS.forEach(function(s, i){
+    var b = h('button','step-chip', s.name);
+    b.addEventListener('click', function(){ stopPlay(); go(i); });
+    chips.appendChild(b);
+  });
+
+  function go(i){
+    clearTimers(); clearSpeak();
+    cur = i;
+    stage.innerHTML = '';
+    narr.innerHTML = '';
+    STEPS.forEach(function(s, k){
+      chips.children[k].classList.toggle('on', k === i);
+      chips.children[k].classList.toggle('done', k < i);
+    });
+    btnPrev.disabled = i === 0;
+    btnNext.disabled = i === STEPS.length - 1;
+    var dur = STEPS[i].run();
+    if (playing){
+      later(function(){
+        if (!playing) return;
+        if (i + 1 < STEPS.length) go(i + 1);
+        else { playing = false; btnPlayAll.textContent = '播放完整动画'; }
+      }, dur + 700);
+    }
+  }
+  function stopPlay(){
+    if (playing){ playing = false; btnPlayAll.textContent = '播放完整动画'; }
+  }
+  btnNext.addEventListener('click', function(){ if (cur < STEPS.length-1){ stopPlay(); go(cur+1); } });
+  btnPrev.addEventListener('click', function(){ if (cur > 0){ stopPlay(); go(cur-1); } });
+  btnReplay.addEventListener('click', function(){ stopPlay(); go(cur); });
+  btnPlayAll.addEventListener('click', function(){
+    if (playing){ stopPlay(); return; }
+    playing = true;
+    btnPlayAll.textContent = '暂停播放';
+    go(0);
+  });
+
+  var ttsToggle = document.getElementById('ttsToggle');
+  try{
+    ttsOn = localStorage.getItem('misreadTts') === '1';
+    ttsToggle.checked = ttsOn;
+  }catch(e){}
+  ttsToggle.addEventListener('change', function(){
+    ttsOn = ttsToggle.checked;
+    if (!ttsOn) clearSpeak();
+    try{ localStorage.setItem('misreadTts', ttsOn ? '1' : '0'); }catch(e){}
+  });
+
+  go(0);
+
+  /* ---------- 练一练 ---------- */
+  var NAMES = ['凡凡','乐乐','天天','朵朵','小杰','妞妞','多多','果果'];
+  var qIdxEl = document.getElementById('qIdx'),
+      qTotalEl = document.getElementById('qTotal'),
+      quizQ = document.getElementById('quizQ'),
+      ansN = document.getElementById('ansN'),
+      ansR = document.getElementById('ansR'),
+      btnCheck = document.getElementById('btnCheck'),
+      btnNextQ = document.getElementById('btnNextQ'),
+      fb = document.getElementById('fb'),
+      qStats = document.getElementById('qStats'),
+      btnNewQuiz = document.getElementById('btnNewQuiz');
+
+  var quiz = [], qi = 0, right = 0, done = 0;
+
+  function ri(a, b){ return a + Math.floor(Math.random() * (b - a + 1)); }
+  function pick(arr){ return arr[Math.floor(Math.random() * arr.length)]; }
+
+  function genOne(){
+    var bigger = Math.random() < 0.6;
+    var n = ri(3, 9);           // 乘的一位数
+    var d = ri(2, 5);           // 看错的差
+    var delta = n * d;
+    var a = ri(112, 898);
+    var ones = a % 10;
+    if (bigger) a = a - ones + ri(0, 9 - d);   // 保证个位 + d ≤ 9
+    else        a = a - ones + ri(d, 9);       // 保证个位 − d ≥ 0
+    var b = bigger ? a + d : a - d;
+    return {
+      name: pick(NAMES), a: a, b: b, n: n, d: d, delta: delta,
+      bigger: bigger, ans: a * n
+    };
+  }
+  function genBatch(){
+    var arr = [], seen = {};
+    while (arr.length < 5){
+      var q = genOne();
+      var key = q.a + 'x' + q.n;
+      if (seen[key]) continue;
+      seen[key] = 1;
+      arr.push(q);
+    }
+    return arr;
+  }
+
+  function renderQ(){
+    var q = quiz[qi];
+    qIdxEl.textContent = qi + 1;
+    quizQ.innerHTML =
+      q.name + '在计算 <b>' + q.a + ' × 一个一位数</b> 时，把 ' + q.a +
+      ' 错看成了 <b>' + q.b + '</b>，所得的结果比正确的结果<b>' + (q.bigger ? '大 ' : '小 ') + q.delta + '</b>。正确的结果应该是多少？';
+    ansN.value = ''; ansR.value = '';
+    ansN.className = ''; ansR.className = '';
+    ansN.disabled = false; ansR.disabled = false;
+    fb.className = 'fb'; fb.innerHTML = '';
+    btnCheck.style.display = ''; btnNextQ.style.display = 'none';
+  }
+
+  function solHtml(q){
+    var word = q.bigger ? '多算' : '少算';
+    var dir = q.bigger ? '看大了' : '看小了';
+    var diff = q.bigger ? (q.b + ' − ' + q.a) : (q.a + ' − ' + q.b);
+    return '① 先求差：把 ' + q.a + ' 看成了 ' + q.b + '（' + dir + '），每乘一次就' + word + ' <b>' + q.d + '</b>（' + diff + ' = ' + q.d + '）。<br>' +
+      '② 分一分：' + (q.bigger ? '多' : '少') + '的 <b>' + q.delta + '</b> 里有几个 <b>' + q.d + '</b>？<b>' + q.delta + ' ÷ ' + q.d + ' = ' + q.n + '</b>，乘的就是 <b>' + q.n + '</b>。<br>' +
+      '③ 正确结果：<b>' + q.a + ' × ' + q.n + ' = ' + q.ans + '</b>' +
+      '（验算：' + q.b + ' × ' + q.n + ' = ' + q.b * q.n + '，和正确结果差 ' + q.delta + ' ✓）';
+  }
+
+  btnCheck.addEventListener('click', function(){
+    var q = quiz[qi];
+    var nv = parseInt(ansN.value, 10), rv = parseInt(ansR.value, 10);
+    if (isNaN(nv) && isNaN(rv)){ fb.className = 'fb no'; fb.textContent = '先把两个空都填上吧！'; return; }
+    var nOk = nv === q.n, rOk = rv === q.ans;
+    ansN.className = nOk ? 'ok' : (isNaN(nv) ? '' : 'bad');
+    ansR.className = rOk ? 'ok' : (isNaN(rv) ? '' : 'bad');
+    done++;
+    if (nOk && rOk){
+      right++;
+      fb.className = 'fb ok';
+      fb.innerHTML = '✓ 全对！太棒了！<div class="sol">' + solHtml(q) + '</div>';
+      btnCheck.style.display = 'none';
+      ansN.disabled = true; ansR.disabled = true;
+      if (qi < quiz.length - 1) btnNextQ.style.display = '';
+      else {
+        fb.innerHTML += '<div style="margin-top:8px">这一批 5 题做完啦！点「换一批题」继续挑战。</div>';
+      }
+    } else {
+      fb.className = 'fb no';
+      var tips = [];
+      if (!nOk) tips.push('想一想：' + (q.bigger ? '多' : '少') + '出来的 ' + q.delta + ' 里有几个 ' + q.d + '？');
+      if (!rOk) tips.push('正确结果要用原本的数 ' + q.a + ' 去乘那个一位数。');
+      fb.innerHTML = '还差一点点：' + tips.join(' ') + '<div class="sol">' + solHtml(q) + '</div>';
+    }
+    qStats.innerHTML = '已完成 <b>' + done + '</b> 题，答对 <b>' + right + '</b> 题。' +
+      (done > 0 ? ' 正确率 ' + Math.round(right / done * 100) + '%。' : '');
+  });
+
+  btnNextQ.addEventListener('click', function(){ qi = (qi + 1) % quiz.length; renderQ(); });
+  btnNewQuiz.addEventListener('click', function(){
+    quiz = genBatch(); qi = 0; renderQ();
+  });
+
+  quiz = genBatch();
+  qTotalEl.textContent = quiz.length;
+  renderQ();
+})();
+</script>
+</body>
+</html>

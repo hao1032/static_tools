@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>黎锦菱形规律 · 动画讲解</title>
+<link rel="stylesheet" href="/shared/theme.css" />
+<style>
+  :root{
+    --ink:var(--text); --ink2:var(--muted); --ink3:#8a97a8;
+    --line:var(--border); --line2:#eef1f6;
+    --blue:var(--accent); --bluebg:var(--accent-soft);
+    --orange:#ea580c; --orangebg:#fff1e7;
+    --red:#dc2626; --redbg:#fdecec;
+    --green:#15803d; --greenbg:#e8f6ec;
+    --violet:#7c3aed; --violetbg:#f1ecfe;
+    --r:var(--radius);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{-webkit-font-smoothing:antialiased;line-height:1.7}
+  .wrap{max-width:1020px;margin:0 auto;padding:26px 20px 80px}
+  .hero .q{margin:0 0 8px;font-size:17.5px;line-height:1.95}
+  .hero .q b{color:var(--red);background:var(--redbg);padding:1px 7px;border-radius:6px;margin:0 2px}
+  .hero .sub{margin:0 0 18px;color:var(--ink2);font-size:14.5px}
+  .ansline{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:6px}
+  .ansline .fill{font:700 18px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--green);
+    background:var(--greenbg);border:1px solid #bfe3c8;border-radius:9px;padding:5px 16px}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+        padding:20px 22px;margin-bottom:20px;box-shadow:0 1px 2px rgba(16,24,40,.03)}
+  .card h2{font-size:18px;margin:0 0 6px}
+  .muted{color:var(--ink2)} .small{font-size:13.5px}
+
+  .stage-head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+  .steps{display:flex;gap:7px;flex-wrap:wrap}
+  .step-chip{border:1px solid var(--line);background:#fff;color:var(--ink2);font-family:inherit;
+    font-size:13px;font-weight:600;padding:7px 12px;border-radius:9px;cursor:pointer;transition:.16s;white-space:nowrap}
+  .step-chip:hover{border-color:#b9c8e4;background:#f8fafd}
+  .step-chip.on{background:var(--blue);border-color:var(--blue);color:#fff;box-shadow:0 4px 12px rgba(37,99,235,.2)}
+  .step-chip.done{background:var(--bluebg);border-color:#cddcff;color:#1e40af}
+  .ctrls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .btn{border:1px solid var(--line);background:#fff;color:var(--ink);font-family:inherit;font-size:13.5px;
+    font-weight:600;padding:8px 14px;border-radius:9px;cursor:pointer;transition:.15s}
+  .btn:hover{border-color:var(--blue);color:var(--blue)}
+  .btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+  .btn.primary:hover{color:#fff;filter:brightness(1.06)}
+  .btn:disabled{opacity:.45;cursor:default}
+  .btn.on{background:var(--blue);border-color:var(--blue);color:#fff}
+  .tts{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--ink2);cursor:pointer;user-select:none}
+  .tts input{accent-color:var(--blue)}
+
+  .board{background:linear-gradient(180deg,#fbfcfe,#f7f9fd);border:1px solid var(--line2);
+         border-radius:14px;padding:16px 14px 18px;min-height:340px}
+  #stageSvg{width:100%;height:auto;display:block}
+  .dia{fill:#fff;stroke:#64748b;stroke-width:2;transform-box:fill-box;transform-origin:center;
+       animation:diaIn .42s cubic-bezier(.2,1.4,.4,1) both;
+       transition:fill .4s,stroke .4s,opacity .4s}
+  .dia.blue{fill:#dbeafe;stroke:var(--blue)}
+  .dia.orange{fill:#ffedd5;stroke:var(--orange)}
+  .dia.plain{fill:#eef2ff;stroke:#475569}
+  #stageSvg.clickable .dia{cursor:pointer}
+  #stageSvg.clickable .dia:hover{stroke-width:3.5}
+  @keyframes diaIn{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
+  .svg-label{font:700 15px var(--font),sans-serif;fill:var(--ink);text-anchor:middle}
+  .svg-label.sub{font-size:13px;font-weight:600;fill:var(--ink2)}
+  .svg-label.blue{fill:var(--blue)} .svg-label.orange{fill:var(--orange)}
+  .svg-label.red{fill:var(--red)} .svg-label.green{fill:var(--green)}
+  .svg-box{fill:#fff;stroke:var(--line);stroke-width:1.5}
+  .svg-box.blue{fill:var(--bluebg);stroke:#a8bff0}
+  .svg-box.orange{fill:var(--orangebg);stroke:#f3b78f}
+  .svg-box.green{fill:var(--greenbg);stroke:#9fd3ae}
+  .svg-eq{font:700 21px ui-monospace,SFMono-Regular,Menlo,monospace;fill:var(--ink);text-anchor:middle}
+  .cap{text-align:center;font-size:14px;color:var(--ink2);margin:2px 0 0;min-height:24px}
+  .cap b{color:var(--orange)} .cap em{font-style:normal;color:var(--blue);font-weight:700}
+  .stage-extra{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:10px}
+  .stage-extra.grid4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:100%}
+  .stage-extra.grid4 .pill{display:flex;flex-direction:column;align-items:center;line-height:1.75;
+    font-size:13px;border-radius:12px;padding:6px 8px;white-space:nowrap}
+  .pill{background:#fff;border:1px solid var(--line2);border-radius:999px;padding:6px 14px;
+    font:700 14px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--ink2)}
+  .pill b{color:var(--blue)} .pill.o b{color:var(--orange)}
+
+  .narr{margin-top:14px;border:1px solid var(--line2);background:#fff;border-radius:12px;padding:12px 16px}
+  .narr .nl{font-size:15px;color:var(--ink);padding:3px 0;opacity:0;transform:translateY(6px);transition:.4s}
+  .narr .nl.show{opacity:1;transform:none}
+  .narr .nl b{color:var(--orange)}
+  .narr .nl em{font-style:normal;color:var(--blue);font-weight:700}
+  .fade{opacity:0;transform:translateY(8px);transition:opacity .5s,transform .5s}
+  .fade.show{opacity:1;transform:none}
+  .pop{opacity:0;transform:scale(.7);transition:transform .45s cubic-bezier(.2,1.5,.4,1),opacity .3s}
+  .pop.show{opacity:1;transform:scale(1)}
+
+  /* 图案实验室 */
+  .lab{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
+  .lab-main{flex:1 1 520px;min-width:280px}
+  .lab-side{flex:1 1 260px;min-width:240px}
+  .slider-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 12px}
+  .slider-row label{font-size:14px;font-weight:700}
+  .slider-row input[type=range]{flex:1;min-width:150px;accent-color:var(--blue)}
+  .n-badge{font:700 18px ui-monospace,SFMono-Regular,Menlo,monospace;color:#fff;background:var(--blue);
+    border-radius:9px;padding:3px 12px}
+  .seg{display:inline-flex;background:#f1f4f9;border-radius:9px;padding:3px;gap:3px;flex-wrap:wrap}
+  .seg button{border:0;background:transparent;font-family:inherit;font-size:12.8px;font-weight:600;
+    color:var(--ink2);padding:7px 12px;border-radius:7px;cursor:pointer}
+  .seg button.active{background:#fff;color:var(--blue);box-shadow:0 1px 3px rgba(16,24,40,.13)}
+  .formula{background:#fafbfd;border:1px solid var(--line2);border-radius:12px;padding:14px 16px}
+  .formula .row{font:700 17px ui-monospace,SFMono-Regular,Menlo,monospace;padding:6px 0;border-bottom:1px dashed var(--line2)}
+  .formula .row:last-child{border:0;color:var(--green)}
+  .formula .row .b{color:var(--blue)} .formula .row .o{color:var(--orange)}
+  .formula .tip{font-size:13px;color:var(--ink2);margin-top:8px;line-height:1.8}
+  .lab-svg{width:100%;height:auto;display:block;background:linear-gradient(180deg,#fbfcfe,#f7f9fd);
+    border:1px solid var(--line2);border-radius:12px}
+
+  /* 方法总结 */
+  .method{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px}
+  .m-item{flex:1 1 280px;border:1px solid var(--line2);border-radius:12px;padding:14px 16px;background:#fafbfd}
+  .m-item h3{margin:0 0 6px;font-size:15px}
+  .m-item p{margin:0;font-size:13.5px;color:var(--ink2)}
+  .m-item .ex{margin-top:8px;font:700 15px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--blue)}
+  .rhyme{margin-top:14px;background:var(--violetbg);border:1px solid #dccdfa;color:#5b21b6;
+    border-radius:12px;padding:10px 16px;font-size:15px;font-weight:700;text-align:center;line-height:1.9}
+  table.seq{border-collapse:collapse;width:100%;margin-top:12px;font:600 14px ui-monospace,SFMono-Regular,Menlo,monospace}
+  table.seq th,table.seq td{border:1px solid var(--line2);padding:7px 6px;text-align:center}
+  table.seq th{background:#fafbfd;color:var(--ink2)}
+  table.seq td.hl{background:var(--greenbg);color:var(--green);font-weight:700}
+
+  /* 练一练 */
+  .quiz-head{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:10px}
+  .quiz-prog{font-size:13px;font-weight:700;color:var(--ink2)} .quiz-prog b{color:var(--blue)}
+  .quiz-q{font-size:16px;line-height:2;background:#fafbfd;border:1px solid var(--line2);border-radius:12px;padding:14px 18px}
+  .quiz-q b{color:var(--red);background:var(--redbg);padding:1px 7px;border-radius:6px}
+  .ans-row{display:flex;gap:14px;flex-wrap:wrap;margin:16px 0 6px;align-items:center}
+  .ans-item{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:600}
+  .ans-item input{width:120px;font:700 20px ui-monospace,SFMono-Regular,Menlo,monospace;text-align:center;
+    border:2px solid var(--line);border-radius:10px;padding:8px 6px;outline:none}
+  .ans-item input:focus{border-color:var(--blue)}
+  .ans-item input.ok{border-color:var(--green);background:var(--greenbg)}
+  .ans-item input.bad{border-color:var(--red);background:var(--redbg)}
+  .fb{margin-top:12px;border-radius:12px;padding:12px 16px;font-size:14.5px;display:none;line-height:1.9}
+  .fb.ok{display:block;background:var(--greenbg);color:#166534;border:1px solid #bfe3c8}
+  .fb.no{display:block;background:var(--redbg);color:#b91c1c;border:1px solid #f3c1c1}
+  .fb .sol{margin-top:8px;padding-top:8px;border-top:1px dashed rgba(0,0,0,.15)}
+  .quiz-stats{font-size:13.5px;color:var(--ink2);margin-top:10px} .quiz-stats b{color:var(--green)}
+
+  @media (max-width:560px){
+    .wrap{padding:18px 12px 60px}
+    .card{padding:16px 14px}
+    .board{padding:10px 6px 14px}
+    .stage-extra.grid4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  }
+</style>
+<script src="/version-check.js" defer></script>
+</head>
+<body>
+<header class="site-topbar">
+  <a class="brand" href="../"><span class="arrow">←</span> Static Tools</a>
+  <h1 class="title">黎锦菱形规律 · 动画讲解</h1>
+  <span class="cat">教育</span>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <p class="q">（2020 海南，16）海南黎锦有着悠久的历史，已被列入世界非物质文化遗产名录。黎锦上的图案由相同的菱形构成，按第 1 个图至第 4 个图的规律编织，则第 5 个图中有 <b>____</b> 个菱形，第 n 个图中有 <b>____</b> 个菱形（用含 n 的代数式表示）。</p>
+    <p class="sub">七年级 · 图形规律与代数式。核心不是硬数，而是<b>发现</b>拆法：给相邻菱形交替染色，图案自己分成 n×n 与 (n−1)×(n−1) 两个方阵。</p>
+    <div class="ansline">
+      <button class="btn" id="btnShowAns">显示答案</button>
+      <span class="fill" id="ansFill" style="display:none">41　；　2n² − 2n + 1</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>动画剧场</h2>
+    <p class="muted small" style="margin:0 0 14px">六步走：数一数 → 交替染色发现分组 → 拆成两组 → 推广到 n → 化简代数式 → 验算填答案。第 ② 步可以让孩子自己点菱形染色。</p>
+    <div class="stage-head">
+      <div class="steps" id="chips"></div>
+      <div class="ctrls">
+        <label class="tts"><input type="checkbox" id="ttsToggle"> 朗读讲解</label>
+        <button class="btn" id="btnReplay">重看本步</button>
+        <button class="btn primary" id="btnPlayAll">播放完整动画</button>
+      </div>
+    </div>
+    <div class="board" id="stage"></div>
+    <div class="narr" id="narr"></div>
+    <div class="ctrls" style="margin-top:14px;justify-content:center">
+      <button class="btn" id="btnPrev">← 上一步</button>
+      <button class="btn primary" id="btnNext">下一步 →</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>图案实验室 · 自己拖一拖</h2>
+    <p class="muted small">拖动滑块换第 n 个图，切换「合起来 / 拆成两组方阵」，看算式和结果怎么跟着变。</p>
+    <div class="lab">
+      <div class="lab-main">
+        <div class="slider-row">
+          <label for="nRange">第 n 个图：</label>
+          <input type="range" id="nRange" min="1" max="8" step="1" value="4">
+          <span class="n-badge" id="nBadge">n = 4</span>
+        </div>
+        <div class="slider-row">
+          <div class="seg" id="viewSeg">
+            <button data-view="plain">合起来（原图）</button>
+            <button data-view="color" class="active">两组染色</button>
+            <button data-view="split">拆成两组方阵</button>
+          </div>
+        </div>
+        <svg class="lab-svg" id="labSvg" viewBox="0 0 900 420" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+      <div class="lab-side">
+        <div class="formula" id="labFormula"></div>
+        <div class="formula" style="margin-top:12px">
+          <div style="font-size:14px;font-weight:700;margin-bottom:6px">前 8 个图的菱形个数</div>
+          <table class="seq" id="seqTable"></table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>方法总结 · 两种看法</h2>
+    <div class="method">
+      <div class="m-item">
+        <h3>看法一：拆成两个方阵（推荐）</h3>
+        <p>把菱形按位置分成两组：正着排的是 <strong>n 行 n 列</strong>，插在空隙里的是 <strong>(n−1) 行 (n−1) 列</strong>。</p>
+        <div class="ex">n² + (n−1)² = 2n² − 2n + 1</div>
+      </div>
+      <div class="m-item">
+        <h3>看法二：一圈一圈往外加</h3>
+        <p>从第 1 个图开始，每加一圈依次多 <strong>4、8、12、16 …</strong> 个（每次多 4）。</p>
+        <div class="ex">1 + 4 + 8 + 12 + 16 = 41（n = 5）</div>
+      </div>
+    </div>
+    <div class="rhyme">先数数，再作差；差在长，想平方。<br>交替染色分两类，各自成个方阵；正着 n 乘 n，错开 n 减 1 再平方。<br>两个一加，展开化简就成式。</div>
+    <p class="muted small" style="margin:10px 0 0"><b>怎么想到拆？</b>① 差分 4、8、12 指向平方数；② 平方数 = 方阵，于是去图里找方阵；③ 交错排布的图形用交替染色分类，同类自然现出方阵；④ 写出 n²+(n−1)² 后一定要代回 n=1、2、3、4 验证。两种算法结果一样：1 + 4(1+2+…+(n−1)) = 1 + 2n(n−1) = 2n² − 2n + 1。</p>
+  </section>
+
+  <section class="card">
+    <h2>练一练</h2>
+    <div class="quiz-head">
+      <div class="quiz-prog">第 <b id="qIdx">1</b> / <span id="qTotal">5</span> 题</div>
+      <button class="btn" id="btnNewQuiz">换一批题</button>
+    </div>
+    <div class="quiz-q" id="quizQ"></div>
+    <div class="ans-row">
+      <label class="ans-item">答案 <input id="ansInput" inputmode="text" autocomplete="off" placeholder="填数字或式子"></label>
+    </div>
+    <div class="ctrls" style="margin-top:4px">
+      <button class="btn primary" id="btnCheck">检查答案</button>
+      <button class="btn" id="btnNextQ" style="display:none">下一题 →</button>
+    </div>
+    <div class="fb" id="fb"></div>
+    <div class="quiz-stats" id="qStats"></div>
+  </section>
+</main>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ================= 通用工具 ================= */
+  var SVGNS = 'http://www.w3.org/2000/svg';
+  function h(tag, cls, html){
+    var el = document.createElement(tag);
+    if (cls) el.className = cls;
+    if (html != null) el.innerHTML = html;
+    return el;
+  }
+  function sv(tag, attrs){
+    var el = document.createElementNS(SVGNS, tag);
+    if (attrs) for (var k in attrs) el.setAttribute(k, attrs[k]);
+    return el;
+  }
+  function txt(cls, x, y, str){
+    var t = sv('text', {x:x, y:y, class:cls});
+    t.textContent = str;
+    return t;
+  }
+  var timers = [], rafId = null, generation = 0;
+  function later(fn, ms){ timers.push(setTimeout(fn, ms)); }
+  function clearAll(){
+    timers.forEach(clearTimeout); timers = [];
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    generation++;
+    if ('speechSynthesis' in window) try{ speechSynthesis.cancel(); }catch(e){}
+  }
+  var narr = document.getElementById('narr'), stage = document.getElementById('stage');
+  var ttsOn = false;
+  function speak(s){
+    if (!ttsOn || !('speechSynthesis' in window)) return;
+    try{
+      speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(s);
+      u.lang = 'zh-CN'; u.rate = 0.95;
+      speechSynthesis.speak(u);
+    }catch(e){}
+  }
+  function narrLine(html){
+    var p = h('div','nl', html);
+    narr.appendChild(p);
+    later(function(){ p.classList.add('show'); }, 30);
+    return p;
+  }
+  function count(n){ return n*n + (n-1)*(n-1); }      // 菱形总数
+  function formula(n){ return n + '² + ' + (n-1) + '² = ' + n*n + ' + ' + (n-1)*(n-1) + ' = ' + count(n); }
+
+  /* ================= 画黎锦图案 =================
+     蓝组：n×n，中心 (i·s, j·s)；橙组：(n−1)×(n−1)，中心 ((i+.5)·s, (j+.5)·s)
+     两组中心相同 = (n−1)·s/2，方便整体/拆分平移                            */
+  var R_RATIO = 0.30;                 // rect 半边长 = 0.30s（旋转 45° 后即菱形）
+  function buildPattern(n, s, mode, instant){
+    var wrap = sv('g', {}), blue = sv('g', {}), orange = sv('g', {});
+    var a = s * R_RATIO, idx = 0, dots = [];
+    function one(layer, cx, cy, color){
+      var g = sv('g', {transform:'translate(' + cx + ',' + cy + ')'});
+      var rot = sv('g', {transform:'rotate(45)'});   // 旋转放在父层，rect 只做 CSS 缩放动画
+      var r = sv('rect', {x:-a, y:-a, width:2*a, height:2*a, rx:1.5, class:'dia ' + color});
+      if (instant) r.style.animation = 'none';       // 切换/拖动时立即全部显示
+      else r.style.animationDelay = (idx++ * 45) + 'ms';
+      rot.appendChild(r); g.appendChild(rot); layer.appendChild(g);
+      dots.push({g:g, cx:cx, cy:cy, group:(layer === blue ? 'blue' : 'orange')});
+    }
+    var i, j;
+    for (i=0;i<n;i++) for (j=0;j<n;j++) one(blue, i*s, j*s, mode === 'plain' ? 'plain' : 'blue');
+    for (i=0;i<n-1;i++) for (j=0;j<n-1;j++) one(orange, (i+0.5)*s, (j+0.5)*s, mode === 'plain' ? 'plain' : 'orange');
+    wrap.appendChild(blue); wrap.appendChild(orange);
+    return {wrap:wrap, blue:blue, orange:orange, dots:dots, pc:(n-1)*s/2, n:n};
+  }
+  function tr(cx, cy, k, pc){
+    return 'translate(' + cx + ',' + cy + ') scale(' + k + ') translate(' + (-pc) + ',' + (-pc) + ')';
+  }
+  function placeWhole(p, cx, cy, k){ p.wrap.setAttribute('transform', tr(cx, cy, k, p.pc)); }
+  function placeSplit(p, blueCx, orangeCx, cy, k){
+    p.wrap.setAttribute('transform', '');
+    p.blue.setAttribute('transform', tr(blueCx, cy, k, p.pc));
+    p.orange.setAttribute('transform', tr(orangeCx, cy, k, p.pc));
+  }
+  function animateSplit(p, fromCx, toB, toO, cy, k0, k1, dur, done){
+    var gen = generation, start = null;
+    p.wrap.setAttribute('transform', '');
+    function frame(now){
+      if (gen !== generation) return;
+      if (start === null) start = now;
+      var t = Math.min(1, (now - start) / dur);
+      var e = t < .5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2)/2;
+      var k = k0 + (k1 - k0)*e;
+      p.blue.setAttribute('transform', tr(fromCx + (toB - fromCx)*e, cy, k, p.pc));
+      p.orange.setAttribute('transform', tr(fromCx + (toO - fromCx)*e, cy, k, p.pc));
+      if (t < 1) rafId = requestAnimationFrame(frame);
+      else { rafId = null; if (done) done(); }
+    }
+    rafId = requestAnimationFrame(frame);
+  }
+  function boxLabel(parent, x, y, w, hh, cls, lines){
+    var g = sv('g', {});
+    g.appendChild(sv('rect', {x:x - w/2, y:y - hh/2, width:w, height:hh, rx:11, class:'svg-box ' + cls}));
+    lines.forEach(function(s, i){
+      g.appendChild(txt(s.cls || 'svg-eq', x, y - (lines.length-1)*11 + i*22 + 7, s.t));
+    });
+    parent.appendChild(g);
+    return g;
+  }
+
+  /* ================= 五步动画 ================= */
+  function newSvg(){
+    var s = sv('svg', {id:'stageSvg', viewBox:'0 0 900 420', preserveAspectRatio:'xMidYMid meet'});
+    stage.appendChild(s);
+    return s;
+  }
+
+  // ① 数一数：第 1～4 个图
+  function step1(){
+    speak('先数一数前四个图各有几个菱形。第一个图一个，第二个图五个，第三个图十三个，第四个图二十五个。越往后越多，硬数第五个图就太累了，得找规律。');
+    var root = newSvg();
+    var ns = [1,2,3,4], cxs = [130,350,570,790], pats = [], labels = [];
+    ns.forEach(function(n, k){
+      var s = n === 1 ? 84 : 165 / (n - 0.15);
+      var p = buildPattern(n, s, 'plain');
+      placeWhole(p, cxs[k], 185, 1);
+      root.appendChild(p.wrap);
+      pats.push(p);
+      root.appendChild(txt('svg-label', cxs[k], 340, '第 ' + n + ' 个图'));
+      var lb = txt('svg-label blue', cxs[k], 372, '0 个');
+      root.appendChild(lb); labels.push(lb);
+    });
+    var cap = h('div','cap','');
+    stage.appendChild(cap);
+    var extras = h('div','stage-extra grid4');
+    stage.appendChild(extras);
+
+    narrLine('先<em>数一数</em>前 4 个图各有多少个菱形：');
+    ns.forEach(function(n, k){
+      var total = count(n);
+      later(function(){
+        labels[k].textContent = total + ' 个';
+        root.appendChild(txt('svg-label sub', cxs[k], 398, n === 1 ? '孤零零 1 个' : n + ' 行 ' + n + ' 列 + 插空'));
+        var d = k > 0 ? count(n) - count(n-1) : 0;
+        var pill = h('div','pill', '<span>第 ' + n + ' 个图：<b>' + total + '</b> 个</span>' +
+          '<span style="color:' + (k > 0 ? 'var(--orange)' : 'var(--ink3)') + '">' +
+          (k > 0 ? '比前一个多 ' + d : '起点') + '</span>');
+        extras.appendChild(pill);
+        cap.innerHTML = k === 3
+          ? '得到 <em>1、5、13、25</em>；相邻两项相差 <b>4、8、12</b>（每次多 4）。第 5 个图呢？别硬数！'
+          : '第 ' + n + ' 个图：<em>' + total + '</em> 个菱形';
+      }, 800 + k*1250);
+    });
+    return 7000;
+  }
+
+  // ② 交替染色 · 发现分组（可交互）
+  function stepDiscover(){
+    speak('差是四、八、十二，越来越大，说明总数和平方数有关系。平方数长什么样？就是 n 行 n 列的方阵。所以我们要在这一堆菱形里把方阵找出来。办法是交替染色：像棋盘一样，点一个菱形，紧挨着它的涂另一种颜色，同色的就隔开了一格。涂完看看，同色的是不是各自排成了方阵。');
+    var root = newSvg();
+    var n = 3, s = 74;
+    var p = buildPattern(n, s, 'plain');
+    placeWhole(p, 450, 185, 1);
+    root.appendChild(p.wrap);
+    root.classList.add('clickable');
+    var dots = p.dots, colored = false, floodSeq = 0;
+    var cap = h('div','cap');
+    stage.appendChild(cap);
+    var extras = h('div','stage-extra');
+    var btnAuto = h('button','btn','自动演示');
+    var btnReset = h('button','btn','重来');
+    extras.appendChild(btnAuto); extras.appendChild(btnReset);
+    stage.appendChild(extras);
+    function hint(){ cap.innerHTML = '点任意一个菱形试试：紧挨着它的会被涂成另一种颜色'; }
+    hint();
+
+    function neighbors(d){
+      return dots.filter(function(o){
+        var dx = o.cx - d.cx, dy = o.cy - d.cy;
+        var q = (dx*dx + dy*dy) / (s*s);          // 紧邻 = 斜向半格距离
+        return q > 0.4 && q < 0.6;
+      });
+    }
+    function flood(start){
+      colored = true;
+      var seq = ++floodSeq;
+      var startBlue = start.group === 'blue';       // 无论点哪个，正排组始终是蓝色
+      var waves = [[start]], seen = {};
+      seen[start.cx + '_' + start.cy] = 1;
+      var i;
+      for (i = 0; i < waves.length; i++){
+        var next = [];
+        waves[i].forEach(function(d){
+          neighbors(d).forEach(function(nb){
+            var key = nb.cx + '_' + nb.cy;
+            if (!seen[key]){ seen[key] = 1; next.push(nb); }
+          });
+        });
+        if (next.length) waves.push(next);
+      }
+      waves.forEach(function(w, k){
+        var color = (k % 2 === 0) === startBlue ? 'blue' : 'orange';
+        w.forEach(function(d){
+          later(function(){
+            if (seq !== floodSeq) return;
+            d.g.querySelector('rect').setAttribute('class', 'dia ' + color);
+          }, k * 300);
+        });
+      });
+      later(function(){
+        if (seq !== floodSeq) return;
+        var nb = root.querySelectorAll('.dia.blue').length;
+        var no = root.querySelectorAll('.dia.orange').length;
+        cap.innerHTML = '涂好啦！<em>蓝色 ' + nb + ' 个、橙色 ' + no + ' 个</em> —— 每种颜色是不是<b>各自排成了方阵</b>？几行几列？';
+        narrLine('蓝色 <em>' + nb + '</em> 个、橙色 <b>' + no + '</b> 个 —— 两种颜色各自成一块：一块是方方正正的 n 行 n 列，另一块正好填在空隙里、少一圈！');
+      }, waves.length * 300 + 500);
+    }
+    function reset(){
+      colored = false;
+      dots.forEach(function(d){ d.g.querySelector('rect').setAttribute('class', 'dia plain'); });
+      hint();
+    }
+    function floodCorner(){
+      reset();
+      var corner = dots.reduce(function(a, b){ return (a.cx + a.cy) < (b.cx + b.cy) ? a : b; });
+      flood(corner);
+    }
+    root.addEventListener('click', function(e){
+      var r = e.target.closest ? e.target.closest('.dia') : null;
+      if (!r) return;
+      var hit = null;
+      dots.forEach(function(o){ if (o.g.contains(r)) hit = o; });
+      if (!hit) return;
+      reset();
+      flood(hit);
+    });
+    btnAuto.addEventListener('click', floodCorner);
+    btnReset.addEventListener('click', reset);
+
+    narrLine('第 ① 步数出 1、5、13、25，差是 <em>4、8、12</em>，每次多 4 —— 这种「越加越多」的增长，正是<b>平方数</b>的样子。');
+    later(function(){
+      narrLine('平方数长什么样？就是 <em>n 行 n 列的方阵</em>。所以任务变成：<b>在这一堆菱形里，把方阵找出来</b>。');
+    }, 1700);
+    later(function(){
+      narrLine('怎么找？<b>交替染色</b>：像棋盘一样，点一个菱形，紧挨着它的涂另一种颜色，同色之间就隔开了一格。');
+      if (!colored) cap.innerHTML = '点任意一个菱形试试：同色之间隔一格，看看同色的能不能排成方阵';
+    }, 3600);
+    later(function(){ if (!colored) floodCorner(); }, 6500);   // 没点就自动演示
+    return 15000;
+  }
+
+  // ③ 拆成两组方阵（以第 3 个图为例）
+  function step2(){
+    speak('换个角度看第三个图。把菱形分成两组：正着排的是三行三列，九个；插在空隙里的是两行两列，四个。九加四等于十三，正好！');
+    var root = newSvg();
+    var p = buildPattern(3, 74, 'color');
+    placeWhole(p, 450, 180, 1);
+    root.appendChild(p.wrap);
+    var lbB = txt('svg-label blue', 240, 336, '');
+    var lbO = txt('svg-label orange', 660, 336, '');
+    root.appendChild(lbB); root.appendChild(lbO);
+    var eq = boxLabel(root, 450, 382, 300, 48, 'green', [{t:'', cls:'svg-eq'}]);
+    var eqText = eq.querySelector('text');
+    var cap = h('div','cap','');
+    stage.appendChild(cap);
+
+    narrLine('拿<em>第 3 个图</em>开刀：把菱形按位置<b>分成两组</b>染色。');
+    later(function(){
+      cap.innerHTML = '蓝色一组、橙色一组 —— 它们各自是什么形状？';
+    }, 1200);
+    later(function(){
+      speak('现在把两组慢慢拉开看清楚。');
+      animateSplit(p, 450, 240, 660, 180, 1, .82, 1100, function(){
+        lbB.textContent = '3 行 × 3 列 = 9 个';
+        lbO.textContent = '2 行 × 2 列 = 4 个';
+        eqText.textContent = '9 + 4 = 13 ✓';
+        cap.innerHTML = '蓝组是 <em>3×3 = 9</em>，橙组是 <b>2×2 = 4</b>，合起来正好 13 个！';
+        narrLine('蓝组：<em>3 × 3 = 9</em> 个；橙组：<b>2 × 2 = 4</b> 个。<em>9 + 4 = 13</em>，一个不多一个不少！');
+      });
+    }, 2600);
+    return 7200;
+  }
+
+  // ③ 推广到第 n 个图
+  function step3(){
+    speak('这个分法对每个图都成立。第 n 个图，蓝组是 n 行 n 列，有 n 平方个；橙组是 n 减一行、n 减一列，有 n 减一的平方个。所以一共是 n 平方加 n 减一的平方。');
+    var root = newSvg();
+    var holder = sv('g', {});
+    root.appendChild(holder);
+    var lbB = txt('svg-label blue', 240, 336, '');
+    var lbO = txt('svg-label orange', 660, 336, '');
+    root.appendChild(lbB); root.appendChild(lbO);
+    var eqBox = boxLabel(root, 450, 382, 430, 48, 'green', [{t:'', cls:'svg-eq'}]);
+    var eqText = eqBox.querySelector('text');
+    var cap = h('div','cap','');
+    stage.appendChild(cap);
+    var nBtns = h('div','stage-extra');
+    stage.appendChild(nBtns);
+    var nBtnsArr = [];
+    for (var k=1;k<=6;k++){
+      (function(n){
+        var b = h('button','btn','n = ' + n);
+        b.addEventListener('click', function(){ render(n); });
+        nBtns.appendChild(b); nBtnsArr.push(b);
+      })(k);
+    }
+    function render(n){
+      holder.innerHTML = '';
+      var s = Math.min(58, 200/(n - 0.15));
+      var p = buildPattern(n, s, 'color', true);
+      placeSplit(p, 240, 660, 180, .92);
+      holder.appendChild(p.wrap);
+      lbB.textContent = n + ' × ' + n + ' = ' + n*n + ' 个';
+      lbO.textContent = (n-1) + ' × ' + (n-1) + ' = ' + (n-1)*(n-1) + ' 个';
+      eqText.textContent = n + '² + ' + (n-1) + '² = ' + n*n + ' + ' + (n-1)*(n-1) + ' = ' + count(n);
+      cap.innerHTML = '第 <em>' + n + '</em> 个图：正着 <em>' + n + '×' + n + '</em>，错开 <b>' + (n-1) + '×' + (n-1) + '</b>，共 <em>' + count(n) + '</em> 个';
+      nBtnsArr.forEach(function(b, i){ b.classList.toggle('on', i+1 === n); });
+    }
+    narrLine('这个分法<em>对每个图都成立</em>：第 n 个图，蓝组 <em>n × n</em>，橙组 <b>(n−1) × (n−1)</b>。');
+    later(function(){ render(1); }, 600);
+    [2,3,4,5,6].forEach(function(n, i){ later(function(){ render(n); }, 2200 + i*1100); });
+    later(function(){
+      narrLine('所以第 n 个图一共有 <em>n² + (n−1)²</em> 个菱形 —— 这就是含 n 的代数式！');
+    }, 8000);
+    return 10500;
+  }
+
+  // ④ 化简：(n−1)² = n² − 2n + 1（面积模型）
+  function step4(){
+    speak('最后把式子化简。用面积想一想：n 减一的平方，就是一个 n 乘 n 的大正方形，去掉最后一行和最后一列，一共去掉二 n 减一格，所以要加回一。于是 n 减一的平方等于 n 平方减二 n 加一。合起来就是二 n 平方减二 n 加一。');
+    var root = newSvg();
+    var m = 5, cell = 46, x0 = 60, y0 = 66;
+    var grid = sv('g', {});
+    var i, j;
+    for (i=0;i<m;i++) for (j=0;j<m;j++){
+      var isCut = (i === m-1 || j === m-1);
+      var r = sv('rect', {x:x0 + i*cell, y:y0 + j*cell, width:cell-3, height:cell-3, rx:5,
+        class:'cut' + (isCut ? ' iscut' : '')});
+      r.setAttribute('style', 'fill:' + (isCut ? '#fee2e2' : '#dbeafe') + ';stroke:' + (isCut ? '#dc2626' : '#2563eb') + ';stroke-width:1.6;transition:opacity .5s,fill .5s');
+      grid.appendChild(r);
+    }
+    root.appendChild(grid);
+    root.appendChild(txt('svg-label sub', x0 + m*cell/2, y0 - 14, '以 n = 5 为例（n 任意时道理一样）'));
+    var gridLabel = txt('svg-label blue', x0 + m*cell/2, y0 + m*cell + 26, 'n × n = n²');
+    root.appendChild(gridLabel);
+    var eq1 = txt('svg-eq', 660, 108, 'n² + (n−1)²');
+    var eq2 = txt('svg-eq', 660, 176, '');
+    var eq3 = txt('svg-eq', 660, 246, '');
+    var eq4 = txt('svg-eq', 660, 318, '');
+    eq2.style.fill = 'var(--orange)'; eq4.style.fill = 'var(--green)';
+    root.appendChild(eq1); root.appendChild(eq2); root.appendChild(eq3); root.appendChild(eq4);
+    var cap = h('div','cap','');
+    stage.appendChild(cap);
+
+    narrLine('题目要求「用含 n 的代数式表示」，通常要<b>化成最简</b>：');
+    later(function(){ cap.innerHTML = '先看 <em>(n−1)²</em> 怎么展开 —— 用<em>面积</em>想最直观。'; }, 800);
+    later(function(){
+      speak('看左边：把大正方形最后一行和最后一列去掉。');
+      Array.prototype.forEach.call(grid.querySelectorAll('.iscut'), function(r){ r.style.opacity = '.22'; });
+      gridLabel.textContent = '去掉 1 行 + 1 列，共 (2n − 1) 格';
+      eq2.textContent = '(n−1)² = n² − 2n + 1';
+      cap.innerHTML = '最后一行 n 格 + 最后一列 n 格 = <b>2n</b> 格，角落那格数了两次，实际去掉 <b>2n−1</b> 格：剩下的就是 <em>n² − 2n + 1</em>。';
+      narrLine('<em>(n−1)² = n² − (2n−1) = n² − 2n + 1</em>（角落 1 格重复数了，只去掉 2n−1 格）。');
+    }, 2600);
+    later(function(){
+      eq3.textContent = '= n² + n² − 2n + 1';
+      cap.innerHTML = '代回去：<em>n² + (n² − 2n + 1)</em>';
+    }, 5200);
+    later(function(){
+      eq4.textContent = '= 2n² − 2n + 1';
+      cap.innerHTML = '合并同类项，得到 <em>2n² − 2n + 1</em>！';
+      narrLine('合并同类项：<em>2n² − 2n + 1</em>。这就是第 n 个图的菱形个数。');
+    }, 7500);
+    return 10500;
+  }
+
+  // ⑤ 验算与答案
+  function step5(){
+    speak('验一验。把 n 等于一代到五代入二 n 平方减二 n 加一，得到一、五、十三、二十五、四十一，和前面数的完全一样。所以第五个图有四十一个菱形，第 n 个图有二 n 平方减二 n 加一个菱形。');
+    var root = newSvg();
+    var xs = [140, 300, 460, 620, 780];
+    root.appendChild(txt('svg-label sub', 450, 46, '用 2n² − 2n + 1 验算前 5 个图'));
+    var vals = [];
+    for (var n=1;n<=5;n++){
+      var x = xs[n-1];
+      root.appendChild(sv('rect', {x:x-62, y:80, width:124, height:66, rx:12, class:'svg-box ' + (n===5?'green':'blue')}));
+      var t1 = txt('svg-label sub', x, 106, 'n = ' + n);
+      var t2 = txt('svg-label ' + (n===5?'green':'blue'), x, 132, '?');
+      root.appendChild(t1); root.appendChild(t2);
+      vals.push(t2);
+      root.appendChild(txt('svg-label sub', x, 176, n + '² + ' + (n-1) + '²'));
+    }
+    var big = boxLabel(root, 450, 252, 520, 58, 'orange', [{t:'', cls:'svg-eq'}]);
+    var bigTxt = big.querySelector('text');
+    var ansBox = boxLabel(root, 450, 340, 620, 62, 'green', [{t:'', cls:'svg-eq'}]);
+    var ansTxt = ansBox.querySelector('text');
+    var cap = h('div','cap','');
+    stage.appendChild(cap);
+
+    narrLine('把公式<em>逐一代入验算</em>，看和前面数出来的是不是一样：');
+    for (var k=1;k<=5;k++){
+      (function(n){
+        later(function(){
+          vals[n-1].textContent = count(n);
+          cap.innerHTML = 'n = <em>' + n + '</em>：2×' + n + '² − 2×' + n + ' + 1 = <em>' + count(n) + '</em>';
+          if (n === 5){
+            bigTxt.textContent = 'n = 5：5² + 4² = 25 + 16 = 41';
+            ansTxt.textContent = '第 5 个图 41 个；第 n 个图 2n² − 2n + 1 个';
+            narrLine('<em>1、5、13、25、41</em> —— 和第 ① 步数的完全对上！');
+            later(function(){
+              cap.innerHTML = '✓ 验算通过：第 5 个图 <em>41</em> 个；第 n 个图 <em>2n² − 2n + 1</em> 个。';
+              narrLine('<em>答：41；2n² − 2n + 1</em>（写成 n² + (n−1)² 也对）。');
+            }, 900);
+          }
+        }, 700 + n*900);
+      })(k);
+    }
+    return 8500;
+  }
+
+  var STEPS = [
+    {name:'① 数一数前 4 个图', run:step1, dur:7300},
+    {name:'② 交替染色 · 发现分组', run:stepDiscover, dur:15000},
+    {name:'③ 拆成两组方阵', run:step2, dur:7500},
+    {name:'④ 推广到第 n 个图', run:step3, dur:10800},
+    {name:'⑤ 化简代数式', run:step4, dur:10800},
+    {name:'⑥ 验算与答案', run:step5, dur:8800}
+  ];
+
+  /* ================= 步骤控制 ================= */
+  var chips = document.getElementById('chips'), cur = -1, playing = false;
+  var btnPrev = document.getElementById('btnPrev'), btnNext = document.getElementById('btnNext'),
+      btnReplay = document.getElementById('btnReplay'), btnPlayAll = document.getElementById('btnPlayAll');
+  STEPS.forEach(function(s, i){
+    var b = h('button','step-chip', s.name);
+    b.addEventListener('click', function(){ stopPlay(); go(i); });
+    chips.appendChild(b);
+  });
+  function go(i){
+    clearAll();
+    cur = i;
+    stage.innerHTML = ''; narr.innerHTML = '';
+    STEPS.forEach(function(s, k){
+      chips.children[k].classList.toggle('on', k === i);
+      chips.children[k].classList.toggle('done', k < i);
+    });
+    btnPrev.disabled = i === 0; btnNext.disabled = i === STEPS.length-1;
+    var dur = STEPS[i].run();
+    if (playing){
+      later(function(){
+        if (!playing) return;
+        if (i+1 < STEPS.length) go(i+1);
+        else { playing = false; btnPlayAll.textContent = '播放完整动画'; }
+      }, dur + 700);
+    }
+  }
+  function stopPlay(){ if (playing){ playing = false; btnPlayAll.textContent = '播放完整动画'; } }
+  btnNext.addEventListener('click', function(){ if (cur < STEPS.length-1){ stopPlay(); go(cur+1); } });
+  btnPrev.addEventListener('click', function(){ if (cur > 0){ stopPlay(); go(cur-1); } });
+  btnReplay.addEventListener('click', function(){ stopPlay(); go(cur); });
+  btnPlayAll.addEventListener('click', function(){
+    if (playing){ stopPlay(); return; }
+    playing = true; btnPlayAll.textContent = '暂停播放'; go(0);
+  });
+  var ttsToggle = document.getElementById('ttsToggle');
+  try{ ttsOn = localStorage.getItem('librocadeTts') === '1'; ttsToggle.checked = ttsOn; }catch(e){}
+  ttsToggle.addEventListener('change', function(){
+    ttsOn = ttsToggle.checked;
+    if (!ttsOn) { if ('speechSynthesis' in window) try{ speechSynthesis.cancel(); }catch(e){} }
+    try{ localStorage.setItem('librocadeTts', ttsOn ? '1' : '0'); }catch(e){}
+  });
+  document.getElementById('btnShowAns').addEventListener('click', function(){
+    var f = document.getElementById('ansFill');
+    f.style.display = f.style.display === 'none' ? '' : 'none';
+    this.textContent = f.style.display === 'none' ? '显示答案' : '收起答案';
+  });
+  go(0);
+
+  /* ================= 图案实验室 ================= */
+  var nRange = document.getElementById('nRange'), nBadge = document.getElementById('nBadge'),
+      labSvg = document.getElementById('labSvg'), labFormula = document.getElementById('labFormula'),
+      seqTable = document.getElementById('seqTable'), viewSeg = document.getElementById('viewSeg');
+  var labView = 'color', labN = 4;
+  function renderLab(){
+    var n = labN;
+    labSvg.innerHTML = '';
+    nBadge.textContent = 'n = ' + n;
+    var s, p;
+    if (labView === 'split'){
+      s = Math.min(56, 190/(n - 0.15));
+      p = buildPattern(n, s, 'color', true);
+      placeSplit(p, 240, 660, 190, .92);
+      labSvg.appendChild(p.wrap);
+      labSvg.appendChild(txt('svg-label blue', 240, 360, n + ' × ' + n + ' = ' + n*n + ' 个'));
+      labSvg.appendChild(txt('svg-label orange', 660, 360, (n-1) + ' × ' + (n-1) + ' = ' + (n-1)*(n-1) + ' 个'));
+    } else {
+      s = Math.min(64, 300/(n - 0.15));
+      p = buildPattern(n, s, labView === 'plain' ? 'plain' : 'color', true);
+      placeWhole(p, 450, 200, 1);
+      labSvg.appendChild(p.wrap);
+      labSvg.appendChild(txt('svg-label', 450, 380, '第 ' + n + ' 个图 · 共 ' + count(n) + ' 个菱形'));
+    }
+    labFormula.innerHTML =
+      '<div class="row"><span class="b">' + n + '²</span> + <span class="o">' + (n-1) + '²</span> = ' + n*n + ' + ' + (n-1)*(n-1) + '</div>' +
+      '<div class="row">= 2×' + n + '² − 2×' + n + ' + 1</div>' +
+      '<div class="row">= ' + count(n) + ' 个菱形</div>' +
+      '<div class="tip">一般地：第 n 个图 = <b>n² + (n−1)²</b> = <b>2n² − 2n + 1</b>。<br>' +
+      '相邻两图相差 4(n−1)：第 ' + n + ' 个比第 ' + (n-1) + ' 个多 ' + (n>1 ? 4*(n-1) : '—') + ' 个。</div>';
+    var html = '<tr><th>n</th>';
+    for (var k=1;k<=8;k++) html += '<th' + (k===n?' class="hl"':'') + '>' + k + '</th>';
+    html += '</tr><tr><th>个数</th>';
+    for (var q=1;q<=8;q++) html += '<td' + (q===n?' class="hl"':'') + '>' + count(q) + '</td>';
+    html += '</tr>';
+    seqTable.innerHTML = html;
+  }
+  nRange.addEventListener('input', function(){ labN = parseInt(this.value, 10); renderLab(); });
+  viewSeg.addEventListener('click', function(e){
+    var b = e.target.closest('button'); if (!b) return;
+    labView = b.getAttribute('data-view');
+    Array.prototype.forEach.call(viewSeg.children, function(x){ x.classList.toggle('active', x === b); });
+    renderLab();
+  });
+  renderLab();
+
+  /* ================= 练一练 ================= */
+  var qIdxEl = document.getElementById('qIdx'), qTotalEl = document.getElementById('qTotal'),
+      quizQ = document.getElementById('quizQ'), ansInput = document.getElementById('ansInput'),
+      btnCheck = document.getElementById('btnCheck'), btnNextQ = document.getElementById('btnNextQ'),
+      fb = document.getElementById('fb'), qStats = document.getElementById('qStats'),
+      btnNewQuiz = document.getElementById('btnNewQuiz');
+  var quiz = [], qi = 0, right = 0, done = 0;
+  function ri(a,b){ return a + Math.floor(Math.random()*(b-a+1)); }
+  function genBatch(){
+    var list = [], used = {};
+    var types = ['count','count','diff','which','expr'];
+    while (list.length < 5){
+      var t = types[list.length], q;
+      if (t === 'count'){
+        var n = ri(5, 10);
+        q = {type:t, n:n, text:'按同样的规律，第 <b>' + n + '</b> 个图中有多少个菱形？', ans:String(count(n)),
+             hint:'第 n 个图 = n² + (n−1)² = 2n² − 2n + 1。'};
+      } else if (t === 'diff'){
+        var m = ri(4, 9);
+        q = {type:t, n:m, text:'第 <b>' + m + '</b> 个图比第 <b>' + (m-1) + '</b> 个图多多少个菱形？', ans:String(4*(m-1)),
+             hint:'相邻两图相差 4(n−1)，这里 n = ' + m + '。'};
+      } else if (t === 'which'){
+        var w = ri(3, 9);
+        q = {type:t, n:w, text:'某个图一共有 <b>' + count(w) + '</b> 个菱形，它是第几个图？（填数字）', ans:String(w),
+             hint:'对照 n² + (n−1)² 试一试：' + count(w) + ' = ' + w + '² + ' + (w-1) + '²。'};
+      } else {
+        q = {type:t, n:0, text:'第 n 个图中菱形的个数，用含 n 的代数式表示（化简后的结果，写成 2n^2-2n+1 这种形式）。',
+             ans:'2n^2-2n+1', hint:'n² + (n−1)² = n² + n² − 2n + 1 = 2n² − 2n + 1。'};
+      }
+      if (used[t + '_' + q.ans]) continue;
+      used[t + '_' + q.ans] = 1;
+      list.push(q);
+    }
+    return list;
+  }
+  function normExpr(s){
+    return String(s).trim().toLowerCase().replace(/\s+/g,'')
+      .replace(/[−–—－]/g,'-').replace(/[＋]/g,'+')
+      .replace(/²/g,'^2').replace(/\*\*/g,'^')
+      .replace(/[×·]/g,'*').replace(/n\*n/g,'n^2').replace(/\*/g,'');
+  }
+  var EXPR_FORMS = ['2n^2-2n+1','n^2+(n-1)^2','n^2+(n^2-2n+1)',
+                    '2n^2+1-2n','1-2n+2n^2','2(n^2-n)+1','2n(n-1)+1'];
+  function renderQ(){
+    var q = quiz[qi];
+    qIdxEl.textContent = qi + 1;
+    quizQ.innerHTML = q.text;
+    ansInput.value = ''; ansInput.className = ''; ansInput.disabled = false;
+    fb.className = 'fb'; fb.innerHTML = '';
+    btnCheck.style.display = ''; btnNextQ.style.display = 'none';
+  }
+  btnCheck.addEventListener('click', function(){
+    var q = quiz[qi], v = ansInput.value.trim();
+    if (!v){ fb.className = 'fb no'; fb.textContent = '先填上答案吧！'; return; }
+    var ok = (q.type === 'expr')
+      ? EXPR_FORMS.indexOf(normExpr(v)) >= 0
+      : v.replace(/\s+/g,'') === q.ans;
+    ansInput.className = ok ? 'ok' : 'bad';
+    done++;
+    if (ok){
+      right++;
+      fb.className = 'fb ok';
+      fb.innerHTML = '✓ 答对了！<div class="sol">' + q.hint + '　答案：<b>' + q.ans + '</b></div>';
+      ansInput.disabled = true; btnCheck.style.display = 'none';
+      if (qi < quiz.length-1) btnNextQ.style.display = '';
+      else fb.innerHTML += '<div style="margin-top:8px">这一批 5 题做完啦，点「换一批题」继续。</div>';
+    } else {
+      fb.className = 'fb no';
+      fb.innerHTML = '再想想～<div class="sol">' + q.hint + '　正确答案：<b>' + q.ans + '</b></div>';
+    }
+    qStats.innerHTML = '已完成 <b>' + done + '</b> 题，答对 <b>' + right + '</b> 题' +
+      (done ? '，正确率 ' + Math.round(right/done*100) + '%。' : '。');
+  });
+  btnNextQ.addEventListener('click', function(){ qi = (qi+1) % quiz.length; renderQ(); });
+  btnNewQuiz.addEventListener('click', function(){ quiz = genBatch(); qi = 0; renderQ(); });
+  quiz = genBatch(); qTotalEl.textContent = quiz.length; renderQ();
+})();
+</script>
+</body>
+</html>
