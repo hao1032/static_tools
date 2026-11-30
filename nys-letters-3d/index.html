@@ -594,10 +594,10 @@
       TRACK_GROUP.add(addMarkers(start.clone().add(new THREE.Vector3(0, 0.02, 0)), null)); // 终点旗在 S 上（addSTrack）
     }
 
-    // ---------- 赛道延伸：出 Y 拱洞后沿红色连接坡道上行，进入 S 沿下弧内缘到终点 ----------
-    // 坡道段沿连接面（朝 S48 收窄的斜面）等高中线铺设：z 中心从 0 渐移到 0.3、宽度渐收；
-    // S 段从变形后的正面顶点取下弧内缘曲线，逐段贴面平铺到内孔右端。
-    // 单独放在 S_TRACK 子组里，拖动顶点后可整体重建。
+    // ---------- 赛道延伸：出 Y 拱洞后沿红绿坡道上行，进入 S 沿下弧内缘到终点 ----------
+    // 坡道段沿红绿直纹面的中央母线铺设（逐点取面局部法线、宽度随端面收窄），
+    // 路面始终居中于红绿渐变之间；S 段从变形后的正面顶点取下弧内缘曲线，
+    // 逐段贴面平铺到内孔右端。单独放在 S_TRACK 子组里，拖动顶点后可整体重建。
     let S_TRACK = null;
     function addSTrack(SL, byVerts) {
       if (S_TRACK) {
@@ -607,28 +607,36 @@
       S_TRACK = new THREE.Group();
       TRACK_GROUP.add(S_TRACK);
       const pv = ([L, id]) => byVerts[L].find(v => v.id === id).p;
-      const [a, , c, d] = RED_LINK.ids.map(pv); // a=Y14、c=S48、d=Y13
-      // 坡道面（三角形 a,c,d）的法线（朝上）
-      const n2 = new THREE.Vector3().subVectors(c, a)
-        .cross(new THREE.Vector3().subVectors(d, a)).normalize();
-      if (n2.y < 0) n2.negate();
-      // 中线：x/y 沿等高参数 t（贴合坡面高度），z 中心 0 → 0.3 渐移，宽度随坡面收窄
-      const ramp = [0, 0.25, 0.5, 0.75, 0.9, 1].map(t => ({
-        p: new THREE.Vector3(
-          a.x + t * (c.x - a.x),
-          a.y + t * (c.y - a.y) + 0.02,
-          Math.min(0.3, 0.4 * t)
-        ),
-        n: n2,
-        w: Math.min(0.4, Math.max(0.2, (0.8 - 0.8 * t) * 0.95))
-      }));
+      const [a, b, c, d] = RED_LINK.ids.map(pv); // a=Y14、b=S2、c=S48、d=Y13
+      // 红绿直纹面：P(s,u)=(1-s)·(a+u·(d-a))+s·(b+u·(c-b))，s 沿坡道方向、u 沿厚度方向
+      const face = (s, u) => new THREE.Vector3(
+        (1 - s) * (a.x + u * (d.x - a.x)) + s * (b.x + u * (c.x - b.x)),
+        (1 - s) * (a.y + u * (d.y - a.y)) + s * (b.y + u * (c.y - b.y)),
+        (1 - s) * (a.z + u * (d.z - a.z)) + s * (b.z + u * (c.z - b.z))
+      );
+      const faceN = (s, u) => { // 面局部法线（朝上）
+        const Pu = new THREE.Vector3(
+          (1 - s) * (d.x - a.x) + s * (c.x - b.x),
+          (1 - s) * (d.y - a.y) + s * (c.y - b.y),
+          (1 - s) * (d.z - a.z) + s * (c.z - b.z)
+        );
+        const Ps = new THREE.Vector3().subVectors(face(Math.min(s + 0.01, 1), u), face(s, u)).multiplyScalar(100);
+        const n = new THREE.Vector3().crossVectors(Pu, Ps).normalize();
+        return n.y < 0 ? n.negate() : n;
+      };
+      // 中线沿面的中央母线（u 从 0.5 渐升到 0.8，末端自然接到 S48 附近的内缘高度），
+      // 路面始终贴着面、居中于红绿渐变之间；宽度随 S 端面宽渐收
+      const ramp = [0, 0.25, 0.5, 0.75, 0.9, 1].map(t => {
+        const u = 0.5 + 0.3 * t;
+        return { p: face(t, u), n: faceN(t, u), w: 0.4 - 0.19 * t };
+      });
       addStrip(ramp, 0.4, S_TRACK);
       // S 段：从变形后的正面顶点取「下弧内缘」（内孔下缘）曲线，按 x 分组取该处的
       // 最低上缘点（排除 y≈0.08 的底边外轮廓与 y>0.95 的中横笔），逐段贴面平铺
       const UP = new THREE.Vector3(0, 1, 0);
       const groups = new Map();
       for (const v of byVerts.S) {
-        if (v.p.z < 0.3 || v.p.x <= c.x || v.p.y < 0.3 || v.p.y > 0.95) continue;
+        if (v.p.z < 0.3 || v.p.x <= c.x || v.p.y < 0.3 || v.p.y > 0.72) continue; // 排除内孔右端上升段（y≥0.75）
         const k = Math.round(v.p.x * 50); // 0.02 的 x 容差
         if (!groups.has(k) || v.p.y < groups.get(k)) groups.set(k, v.p.y);
       }
@@ -643,7 +651,7 @@
         lastX = x;
       }
       const t0 = ramp[ramp.length - 1].p;
-      const sPts = [{ p: t0.clone(), n: UP }];
+      const sPts = [{ p: t0.clone(), n: UP, w: ramp[ramp.length - 1].w }];
       // 等距重采样（段长 0.12）：纹理虚线均匀，不会出现密集栅栏
       const xEnd = inner.length ? inner[inner.length - 1][0] : t0.x;
       const at = x => {
@@ -656,8 +664,10 @@
       let i = 0;
       for (let x = t0.x + 0.12; x < xEnd; x += 0.12, i++) {
         sPts.push({
-          p: new THREE.Vector3(x, at(x) + 0.006, Math.max(0.2, 0.3 - i * 0.025)),
-          n: UP
+          // 中线从前 5 步由坡道面（z=0.4）平滑收到 S 厚度中央（z=0.2），之后固定不扭摆
+          p: new THREE.Vector3(x, at(x) + 0.006, i < 5 ? 0.4 - i * 0.04 : 0.2),
+          n: UP,
+          w: [0.26, 0.33][i] || 0.4 // 宽度从坡道窄端平滑恢复到正常路面
         });
       }
       sPts.push({ p: new THREE.Vector3(xEnd, at(xEnd) + 0.006, 0.2), n: UP }); // 内孔右端终点
@@ -665,12 +675,12 @@
       const end = sPts[sPts.length - 1].p;
       // 终点旗立在 S 正面外侧（内孔洞口前），避免被下弧右端曲面挡住
       S_TRACK.add(addMarkers(null, end.clone().add(new THREE.Vector3(-0.12, 0, 0.25)), 0.55));
-      window.__sTrack = { ramp: ramp.length, sPts: sPts.length, end: end.toArray() }; // 调试用
+      window.__sTrack = { ramp: ramp.length, sPts: sPts.length, end: end.toArray(), group: S_TRACK }; // 调试用
     }
 
-    // ---------- 红色连接面：顶点 Y14⇢S2 与 Y13⇢S48 两条连线围出的面 ----------
-    // （Y13/Y14 在 Y 的底部，S2/S48 在 S 的左侧同高处，四点围成一块斜面）
-    // 拖动 S2/S48 时通过 updateRedLink() 实时重写
+    // ---------- 红色连接面：Y 底边（Y14⇢Y13）直纹过渡到 S 端（S2⇢S48）的连续斜面 ----------
+    // 四边形 a(Y14)-b(S2)-c(S48)-d(Y13) 分成两个三角形，整面都是斜坡（无竖直补片），
+    // 赛道才能沿面的中央母线铺设；拖动 S2/S48 时实时重写
     const RED_LINK = {
       ids: [['Y', 14], ['S', 2], ['S', 48], ['Y', 13]],
       geo: null, linkGeo: null,
@@ -679,8 +689,8 @@
         const p = ([L, id]) => byVerts[L].find(v => v.id === id).p;
         const [a, b, c, d] = this.ids.map(p);
         this.geo.attributes.position.array.set([
-          a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z,
-          a.x, a.y, a.z, c.x, c.y, c.z, d.x, d.y, d.z
+          a.x, a.y, a.z, b.x, b.y, b.z, d.x, d.y, d.z, // 三角形 1：Y14 → S2 → Y13
+          b.x, b.y, b.z, c.x, c.y, c.z, d.x, d.y, d.z  // 三角形 2：S2 → S48 → Y13
         ]);
         this.geo.attributes.position.needsUpdate = true;
         this.geo.computeVertexNormals();
@@ -693,14 +703,14 @@
       const [a, b, c, d] = RED_LINK.ids.map(p);
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.Float32BufferAttribute([
-        a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, // 三角形 1：Y14 → S2 → S48
-        a.x, a.y, a.z, c.x, c.y, c.z, d.x, d.y, d.z  // 三角形 2：Y14 → S48 → Y13
+        a.x, a.y, a.z, b.x, b.y, b.z, d.x, d.y, d.z, // 三角形 1：Y14 → S2 → Y13
+        b.x, b.y, b.z, c.x, c.y, c.z, d.x, d.y, d.z  // 三角形 2：S2 → S48 → Y13
       ], 3));
-      // 红绿渐变（顶点色，角色固定）：沿横向渐变——上边 Y14⇢S2 一侧红，下边 Y13⇢S48 一侧绿
+      // 红绿渐变（顶点色，角色固定）：Y14⇢S2 一侧红，Y13⇢S48 一侧绿
       const RED = new THREE.Color(0xef4444), GREEN = new THREE.Color(0x22c55e);
       geo.setAttribute('color', new THREE.Float32BufferAttribute([
-        ...RED.toArray(), ...RED.toArray(), ...GREEN.toArray(),   // 三角形 1：Y14红 S2红 S48绿
-        ...RED.toArray(), ...GREEN.toArray(), ...GREEN.toArray()  // 三角形 2：Y14红 S48绿 Y13绿
+        ...RED.toArray(), ...RED.toArray(), ...GREEN.toArray(),   // 三角形 1：Y14红 S2红 Y13绿
+        ...RED.toArray(), ...GREEN.toArray(), ...GREEN.toArray()  // 三角形 2：S2红 S48绿 Y13绿
       ], 3));
       geo.computeVertexNormals();
       const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
