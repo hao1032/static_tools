@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="no-referrer" />
+  <title>NYS 立体字母 · 顶点编号赛道</title>
+  <link rel="stylesheet" href="/shared/theme.css" />
+  <style>
+    html, body { height: 100%; margin: 0; }
+    body { display: flex; flex-direction: column; overflow: hidden; }
+    .bar {
+      display: flex; align-items: center; gap: 16px; flex-wrap: nowrap; overflow: hidden;
+      padding: 12px 20px; background: var(--card); border-bottom: 1px solid var(--border);
+    }
+    .bar h1 { margin: 0; font-size: 17px; font-weight: 700; white-space: nowrap; flex: 0 0 auto; }
+    .bar .info { color: var(--muted); font-size: 13px; flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bar label {
+      display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; flex: 0 0 auto;
+      font-size: 13px; color: var(--muted); cursor: pointer; user-select: none;
+    }
+    .bar input[type="checkbox"] { accent-color: var(--accent); }
+    #btnResetS { flex: 0 0 auto; white-space: nowrap; }
+    #dragInfo {
+      position: absolute; top: 12px; left: 12px; z-index: 4; pointer-events: none;
+      color: #b91c1c; font-size: 12px; white-space: nowrap;
+      background: rgba(255,255,255,.85); padding: 6px 10px; border-radius: 8px;
+    }
+    #dragInfo:empty { display: none; }
+    #stage { flex: 1; position: relative; min-height: 0; }
+    #stage canvas { display: block; }
+    #loading {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+      color: var(--muted); font-size: 14px; background: var(--card); z-index: 5;
+    }
+    .hint {
+      position: absolute; left: 12px; bottom: 12px; z-index: 4;
+      color: var(--muted); font-size: 12px; background: rgba(255,255,255,.75);
+      padding: 6px 10px; border-radius: 8px; pointer-events: none;
+    }
+  </style>
+  <script src="/version-check.js" defer></script>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div class="bar">
+    <h1>NYS 立体字母 · 顶点编号赛道</h1>
+    <label><input type="checkbox" id="optVerts" checked> 顶点编号</label>
+    <label><input type="checkbox" id="optWire"> 线框</label>
+    <label><input type="checkbox" id="optTrack" checked> 赛道</label>
+    <label><input type="checkbox" id="optRotate"> 自动旋转</label>
+    <label><input type="checkbox" id="optGround" checked> 地面</label>
+    <label><input type="checkbox" id="optEdges" checked> 描边</label>
+    <label><input type="checkbox" id="optDrag"> 拖动S顶点</label>
+    <label>影响范围 <input type="range" id="dragR" min="0.4" max="6" step="0.1" value="1.4" style="width:80px;accent-color:var(--accent)"></label>
+    <button id="btnResetS" style="border:1px solid #cbd5e1;background:#fff;border-radius:5px;padding:2px 8px;cursor:pointer;font-size:12px">重置S</button>
+    <span class="info" id="info">加载中…</span>
+  </div>
+  <div id="stage">
+    <div id="loading">正在加载字体与三维引擎…</div>
+    <div id="dragInfo"></div>
+    <div class="hint">拖动旋转 · 滚轮缩放 · 右键平移 · 勾选「拖动S顶点」后左键拖动顶点（邻近点自动跟随，可调影响范围）<br><span id="route"></span></div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { FontLoader } from 'three/addons/loaders/FontLoader.js';
+    import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
+
+    const FONT_URLS = [
+      'https://unpkg.com/three@0.160.0/examples/fonts/helvetiker_bold.typeface.json',
+      'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/fonts/helvetiker_bold.typeface.json'
+    ];
+
+    const stage = document.getElementById('stage');
+    const info = document.getElementById('info');
+
+    // ---------- 基础场景 ----------
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xf1f5f9);
+    scene.fog = new THREE.Fog(0xf1f5f9, 30, 80);
+
+    const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 200);
+    camera.position.set(6, 3.5, 8);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    stage.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 1.2, 0);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.minDistance = 3;
+    controls.maxDistance = 40;
+    controls.maxPolarAngle = Math.PI * 0.52;
+    controls.autoRotate = false;
+    controls.autoRotateSpeed = 1.2;
+
+    // 灯光
+    scene.add(new THREE.HemisphereLight(0xffffff, 0x94a3b8, 0.9));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+    sun.position.set(6, 10, 6);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(2048, 2048);
+    sun.shadow.camera.left = -12; sun.shadow.camera.right = 12;
+    sun.shadow.camera.top = 12; sun.shadow.camera.bottom = -12;
+    scene.add(sun);
+
+    // 地面 + 网格（顶栏「地面」开关控制）
+    const ground = new THREE.Mesh(
+      new THREE.PlaneGeometry(60, 60),
+      new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 1 })
+    );
+    ground.rotation.x = -Math.PI / 2;
+    ground.receiveShadow = true;
+    scene.add(ground);
+    const grid = new THREE.GridHelper(60, 60, 0xb0bccb, 0xd5dde6);
+    grid.position.y = 0.001;
+    scene.add(grid);
+
+    // ---------- 把三角面按「平滑相连」聚类成一个面 ----------
+    // 共享边且折角 < 30° 的三角合并（同平面内部分 triangulation、曲面缓坡都算同一个面），
+    // 直角边缘不合并 —— 这样曲面侧壁是一个面，而不是一串碎片。
+    function collectFaces(geometry) {
+      const g = geometry.index ? geometry.toNonIndexed() : geometry;
+      const pos = g.attributes.position;
+      const key = v => Math.round(v.x * 1e4) + ',' + Math.round(v.y * 1e4) + ',' + Math.round(v.z * 1e4);
+
+      const tris = [];
+      const ab = new THREE.Vector3(), ac = new THREE.Vector3();
+      for (let i = 0; i < pos.count; i += 3) {
+        const a = new THREE.Vector3().fromBufferAttribute(pos, i);
+        const b = new THREE.Vector3().fromBufferAttribute(pos, i + 1);
+        const c = new THREE.Vector3().fromBufferAttribute(pos, i + 2);
+        ab.subVectors(b, a); ac.subVectors(c, a);
+        const n = ab.cross(ac).clone(); // 每个三角形必须持有独立法线
+        const area = n.length() / 2;
+        tris.push({
+          a, b, c,
+          n: area > 1e-9 ? n.normalize() : new THREE.Vector3(),
+          cen: new THREE.Vector3().add(a).add(b).add(c).divideScalar(3),
+          area, p: -1
+        });
+      }
+
+      // 并查集
+      const find = i => { while (tris[i].p >= 0) i = tris[i].p; return i; };
+      const union = (x, y) => { const rx = find(x), ry = find(y); if (rx !== ry) tris[rx].p = ry; };
+
+      // 边 → 相邻三角形
+      const edges = new Map();
+      tris.forEach((t, ti) => {
+        const ks = [key(t.a), key(t.b), key(t.c)];
+        for (let e = 0; e < 3; e++) {
+          const k1 = ks[e], k2 = ks[(e + 1) % 3];
+          const ek = k1 < k2 ? k1 + '|' + k2 : k2 + '|' + k1;
+          if (!edges.has(ek)) edges.set(ek, []);
+          edges.get(ek).push(ti);
+        }
+      });
+      const SMOOTH = Math.cos(THREE.MathUtils.degToRad(30));
+      edges.forEach(list => {
+        for (let i = 0; i < list.length - 1; i++)
+          for (let j = i + 1; j < list.length; j++)
+            if (tris[list[i]].n.dot(tris[list[j]].n) > SMOOTH) union(list[i], list[j]);
+      });
+
+      // 汇总每个簇：面积加权面心 / 平均法线 / 包围对角线（用于标签尺寸）
+      const clusters = new Map();
+      tris.forEach((t, ti) => {
+        if (t.area < 1e-9) return;
+        const r = find(ti);
+        let cl = clusters.get(r);
+        if (!cl) {
+          cl = { area: 0, c: new THREE.Vector3(), n: new THREE.Vector3(),
+                 min: new THREE.Vector3(1e9, 1e9, 1e9), max: new THREE.Vector3(-1e9, -1e9, -1e9),
+                 low: new THREE.Vector3(1e9, 1e9, 1e9), high: new THREE.Vector3(-1e9, -1e9, -1e9) };
+          clusters.set(r, cl);
+        }
+        cl.area += t.area;
+        cl.c.addScaledVector(t.a, t.area).addScaledVector(t.b, t.area).addScaledVector(t.c, t.area);
+        cl.n.addScaledVector(t.n, t.area);
+        cl.min.min(t.a).min(t.b).min(t.c);
+        cl.max.max(t.a).max(t.b).max(t.c);
+        for (const v of [t.a, t.b, t.c]) {           // 该面最低 / 最高顶点（沟槽起止用）
+          if (v.y < cl.low.y) cl.low.copy(v);
+          if (v.y > cl.high.y) cl.high.copy(v);
+        }
+      });
+
+      clusters.forEach(cl => {
+        cl.c.divideScalar(cl.area * 3);
+        cl.n.normalize();
+        cl.diag = cl.min.distanceTo(cl.max);
+      });
+
+      // 面的「代表点」取离面心最近的真实三角形，保证编号落在该面表面上而不是实体内部
+      tris.forEach((t, ti) => {
+        if (t.area < 1e-9) return;
+        const cl = clusters.get(find(ti));
+        if (!cl.candidates) cl.candidates = [];
+        cl.candidates.push({ c: t.cen, n: t.n, area: t.area }); // 该面所有真实三角面
+        const d = t.cen.distanceToSquared(cl.c);
+        if (!cl.best || d < cl.best.d) cl.best = { d, c: t.cen, n: t.n, area: t.area };
+      });
+
+      // 编号顺序：朝向观察者的正面优先，其次背面，再是各侧面（同优先级按面积）
+      const rank = cl => Math.abs(cl.n.z) > 0.9 ? (cl.n.z > 0 ? 2 : 1) : 0;
+      const faces = [...clusters.values()].filter(cl => cl.area > 0.02);
+      faces.sort((a, b) => rank(b) - rank(a) || b.area - a.area);
+      faces.forEach((cl, i) => { cl.id = i + 1; });
+      return faces;
+    }
+
+    // 曲线细分数：值越小碎边/顶点越少、顶点编号越清晰（N/Y 为直线，不受影响）
+    const CURVE_SEG = 6;
+    // ---------- S 的锚点位移变形：把指定点平滑移到目标位置，使红色连接面与
+    // S 正面上 2/48/202/256 围成的斜面「相切」（衔接边两侧斜率一致） ----------
+    // moves: [{ at:[x,y], to:[x,y], r }]，字母局部坐标（底边 y=0、水平居中）。
+    // 按 (x,y) 匹配正/背面顶点同步移动（厚度方向不撕裂）；位移按距离平滑衰减，
+    // 多锚点重叠区取加权平均；只改 y 不改 x，顶点编号保持稳定。
+    function deformS(geo, moves) {
+      const pos = geo.attributes.position;
+      const sm = t => { t = Math.min(Math.max(t, 0), 1); return t * t * (3 - 2 * t); };
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), y = pos.getY(i);
+        let dx = 0, dy = 0, wsum = 0;
+        for (const m of moves) {
+          const d = Math.hypot(x - m.at[0], y - m.at[1]);
+          const w = sm(Math.max(0, 1 - d / m.r));
+          if (w <= 0) continue;
+          dx += w * (m.to[0] - m.at[0]);
+          dy += w * (m.to[1] - m.at[1]);
+          wsum += w;
+        }
+        if (wsum > 0) pos.setXY(i, x + dx / wsum, y + dy / wsum);
+      }
+      pos.needsUpdate = true;
+      geo.computeVertexNormals();
+      geo.computeBoundingBox();
+    }
+
+    // 平滑剪切式变形：末端区域做近似仿射剪切（位移梯度均匀，几乎不产生折痕），
+    // 权重只在 S 左下末端生效，底边 y=0 与上弧 y>1.6 保持不动。
+    function deformSShear(geo, { k, x0 }) {
+      const pos = geo.attributes.position;
+      const sm = t => { t = Math.min(Math.max(t, 0), 1); return t * t * (3 - 2 * t); };
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), y = pos.getY(i);
+        const wy = sm(y / 0.45) * (1 - sm((y - 1.0) / 0.6));
+        const wx = 1 - sm((x + 0.2) / 0.5);
+        const w = wy * wx;
+        if (w > 0) pos.setY(i, y + w * k * (x - x0));
+      }
+      pos.needsUpdate = true;
+      geo.computeVertexNormals();
+      geo.computeBoundingBox();
+    }
+
+    // 组合变形：末端锚点抬升 + 上弧下缘「整条带」按 y 均匀下移。
+    // 整条边同步移动不会横向拉扯曲线轮廓，避免锚点式变形的折痕。
+    function deformSMix(geo, { moves, band }) {
+      const pos = geo.attributes.position;
+      const sm = t => { t = Math.min(Math.max(t, 0), 1); return t * t * (3 - 2 * t); };
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i), y = pos.getY(i);
+        let dy = 0, wsum = 0;
+        for (const m of moves) {
+          const d = Math.hypot(x - m.at[0], y - m.at[1]);
+          const w = sm(Math.max(0, 1 - d / m.r));
+          if (w <= 0) continue;
+          dy += w * (m.to[1] - m.at[1]);
+          wsum += w;
+        }
+        const wb = sm(Math.max(0, 1 - Math.abs(y - band.y0) / band.half));
+        pos.setY(i, y + (wsum > 0 ? dy / wsum : 0) - band.drop * wb);
+      }
+      pos.needsUpdate = true;
+      geo.computeVertexNormals();
+      geo.computeBoundingBox();
+    }
+
+    // 各方案（?plan= 切换）。锚点为原始 S 局部坐标：
+    //   S2(-0.991,0.76) S48(-0.492,0.76) S202(0.427,1.711) S256(0.907,1.711)
+    // 相切条件：Y14→S2 的斜率 = S2→S202 的斜率；Y13→S48 的斜率 = S48→S256 的斜率
+    const S_PLANS = {
+      // A：原始 S（参考）
+      A: null,
+      // B：完全相切·S 斜面不动 —— S2→0.915、S48→1.033，两段斜率同为 0.561（约 29°）
+      B: [
+        { at: [-0.991, 0.76], to: [-0.991, 0.915], r: 0.5 },
+        { at: [-0.492, 0.76], to: [-0.492, 1.033], r: 0.5 }
+      ],
+      // C：平滑剪切·完全相切 —— 同 B 的目标点，但用均匀剪切场抬起末端，几乎无折痕
+      C: { type: 'shear', k: 0.23, x0: -1.678 },
+      // D：近似相切·形变最小 —— S2→0.80、S48→0.90，红色面约 26°，与 S 面只差小折角
+      D: [
+        { at: [-0.991, 0.76], to: [-0.991, 0.80], r: 0.5 },
+        { at: [-0.492, 0.76], to: [-0.492, 0.90], r: 0.5 }
+      ],
+      // E：平滑剪切·近似相切 —— 剪切强度减半，末端轻抬，红色面约 28°
+      E: { type: 'shear', k: 0.115, x0: -1.678 },
+      // F：完全相切·形变分散 —— 末端微抬(0.83/0.94) + 上弧下缘整条带微降 0.15，
+      // 上下两条衔接边斜率分别 0.51/0.51 与 0.44/0.44，各处位移量都更小
+      F: {
+        type: 'mix',
+        moves: [
+          { at: [-0.991, 0.76], to: [-0.991, 0.834], r: 0.5 },
+          { at: [-0.492, 0.76], to: [-0.492, 0.941], r: 0.5 }
+        ],
+        band: { y0: 1.711, drop: 0.151, half: 0.45 }
+      }
+    };
+    const S_PLAN = new URLSearchParams(location.search).get('plan') || 'A';
+
+    // ---------- 顶点编号：按坐标去重后的每个顶点贴一枚小号编号贴片 ----------
+    // 编号顺序：从左到右（x 升序），同列自上而下（y 降序）
+    function collectVertices(geometry) {
+      const g = geometry.index ? geometry.toNonIndexed() : geometry;
+      const pos = g.attributes.position;
+      const key = v => Math.round(v.x * 1e4) + ',' + Math.round(v.y * 1e4) + ',' + Math.round(v.z * 1e4);
+      const map = new Map(); // 位置 -> { p顶点, n相邻面法线和 }
+      const ab = new THREE.Vector3(), ac = new THREE.Vector3();
+      for (let i = 0; i < pos.count; i += 3) {
+        const a = new THREE.Vector3().fromBufferAttribute(pos, i);
+        const b = new THREE.Vector3().fromBufferAttribute(pos, i + 1);
+        const c = new THREE.Vector3().fromBufferAttribute(pos, i + 2);
+        ab.subVectors(b, a); ac.subVectors(c, a);
+        const n = ab.cross(ac); // 就地复用，循环内会重新赋值
+        if (n.length() < 1e-9) continue; // 退化三角形
+        n.normalize();
+        for (const v of [a, b, c]) {
+          const k = key(v);
+          let rec = map.get(k);
+          if (!rec) { rec = { p: v.clone(), n: new THREE.Vector3() }; map.set(k, rec); }
+          rec.n.add(n);
+        }
+      }
+      const verts = [...map.values()];
+      verts.forEach(v => { if (v.n.lengthSq() < 1e-9) v.n.set(0, 0, 1); v.n.normalize(); });
+      // 局部顶点间距：曲线细分密集处贴片自动缩小，避免编号叠成一片
+      for (const v of verts) {
+        let d2 = Infinity;
+        for (const w of verts) {
+          if (w === v) continue;
+          const d = v.p.distanceToSquared(w.p);
+          if (d < d2) d2 = d;
+        }
+        v.spacing = Math.sqrt(d2);
+      }
+      verts.sort((A, B) => A.p.x - B.p.x || B.p.y - A.p.y || A.p.z - B.p.z);
+      verts.forEach((v, i) => { v.id = i + 1; });
+      return verts;
+    }
+
+    // 顶点编号贴片纹理：橙色小圆，按数字缓存
+    const vertTexCache = new Map();
+    function makeVertLabelTexture(num) {
+      const k = String(num);
+      if (vertTexCache.has(k)) return vertTexCache.get(k);
+      const s = 96, cv = document.createElement('canvas');
+      cv.width = cv.height = s;
+      const ctx = cv.getContext('2d');
+      ctx.beginPath(); ctx.arc(s / 2, s / 2, 42, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(234,88,12,.92)'; ctx.fill();
+      ctx.lineWidth = 5; ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 44px system-ui, -apple-system, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(k, s / 2, s / 2 + 2);
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      vertTexCache.set(k, tex);
+      return tex;
+    }
+
+    function makeVertLabel(num, v) {
+      const size = THREE.MathUtils.clamp(v.spacing * 0.85, 0.07, 0.16);
+      const m = new THREE.Mesh(
+        new THREE.PlaneGeometry(size, size),
+        new THREE.MeshBasicMaterial({
+          map: makeVertLabelTexture(num), transparent: true,
+          depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2
+        })
+      );
+      m.position.copy(v.p).addScaledVector(v.n, 0.02); // 沿顶点角平分方向外移一点
+      m.lookAt(m.position.clone().add(v.n));
+      m.renderOrder = 2;
+      return m;
+    }
+
+    // ---------- 赛道 ----------
+    const TRACK_GROUP = new THREE.Group();
+    TRACK_GROUP.visible = true;
+    scene.add(TRACK_GROUP);
+
+    // ---------- 隧道：没有圆管，只在两个面上各切一个带圆拱的洞 ----------
+    // 拱形：下半是矩形直壁，顶部半圆拱
+    function archShape(width, wallH) {
+      const r = width / 2;
+      const s = new THREE.Shape();
+      s.moveTo(-r, 0);
+      s.lineTo(-r, wallH);
+      s.absarc(0, wallH, r, Math.PI, 0, true); // 圆拱顶
+      s.lineTo(r, 0);
+      s.closePath();
+      return s;
+    }
+
+    function addTunnel(a, b, na, nb) {
+      const g = new THREE.Group();
+      // 拱形洞口贴在洞所在的面上：外圈黄色描边 + 内部深色洞
+      const trimGeo = new THREE.ShapeGeometry(archShape(0.52, 0.26));
+      const holeGeo = new THREE.ShapeGeometry(archShape(0.44, 0.22));
+      const trimMat = new THREE.MeshBasicMaterial({
+        color: 0xfbbf24, side: THREE.DoubleSide,
+        polygonOffset: true, polygonOffsetFactor: -3
+      });
+      const holeMat = new THREE.MeshBasicMaterial({
+        color: 0x0f172a, side: THREE.DoubleSide,
+        polygonOffset: true, polygonOffsetFactor: -4
+      });
+      [[a, na], [b, nb]].forEach(([p, n]) => {
+        const q = p.clone().addScaledVector(n, 0.012);
+        const trim = new THREE.Mesh(trimGeo, trimMat);
+        trim.position.copy(q);
+        trim.lookAt(q.clone().add(n));
+        trim.renderOrder = 1;
+        g.add(trim);
+        const hole = new THREE.Mesh(holeGeo, holeMat);
+        hole.position.copy(q).addScaledVector(n, 0.008);
+        hole.lookAt(q.clone().add(n));
+        hole.renderOrder = 2;
+        g.add(hole);
+      });
+      return g;
+    }
+
+    // ---------- 路面贴片：平铺在指定的面上 ----------
+    function makeRoadTexture() {
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = 256;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#475569'; ctx.fillRect(0, 0, 256, 256); // 沥青
+      ctx.fillStyle = '#facc15';                                // 黄色边线
+      ctx.fillRect(8, 0, 18, 256); ctx.fillRect(230, 0, 18, 256);
+      ctx.fillStyle = '#f8fafc';                                // 中央虚线
+      for (let y = 8; y < 256; y += 64) ctx.fillRect(119, y, 18, 36);
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapT = THREE.RepeatWrapping; // 连接带沿长度方向重复
+      return tex;
+    }
+    const ROAD_TEX = makeRoadTexture();
+
+    // ---------- 路面带：全部由四边形面拼成，逐段平铺在给定面的平面（法线）上 ----------
+    // pts: [{p, n}] — 每段的两个端点都位于该段法线 n 的平面内；
+    // 段与段在公共边处各持一份顶点，路面随面折叠，不架在空中。
+    function addStrip(pts, width, group = TRACK_GROUP) {
+      const pos = [], uv = [], idx = [];
+      const rows = [];
+      let v0 = 0; // 累计里程，用作纹理 v 坐标
+      for (let s = 0; s < pts.length - 1; s++) {
+        const n = pts[s].n;
+        const a = pts[s].p.clone().addScaledVector(n, 0.006); // 微抬避免与面 z-fighting
+        const b = pts[s + 1].p.clone().addScaledVector(n, 0.006);
+        const tan = new THREE.Vector3().subVectors(b, a);
+        const len = tan.length();
+        tan.normalize();
+        let side = new THREE.Vector3().crossVectors(n, tan);
+        if (side.lengthSq() < 1e-8) side.set(0, 0, 1);
+        side.normalize();
+        const wl = (pts[s].w ?? width) / 2, wr = (pts[s + 1].w ?? width) / 2; // 每点可带自己的宽度
+        rows.push({ l: a.clone().addScaledVector(side, -wl), r: a.clone().addScaledVector(side, wl), v: v0 });
+        v0 += len;
+        rows.push({ l: b.clone().addScaledVector(side, -wr), r: b.clone().addScaledVector(side, wr), v: v0 });
+      }
+      rows.forEach(r => {
+        pos.push(r.l.x, r.l.y, r.l.z, r.r.x, r.r.y, r.r.z);
+        uv.push(0, r.v * 2, 1, r.v * 2);
+      });
+      for (let s = 0; s < pts.length - 1; s++) {
+        const k = s * 4; // 每段占 2 行、每行 2 个顶点
+        idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      geo.setIndex(idx);
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({
+        map: ROAD_TEX, roughness: 0.85, side: THREE.DoubleSide,
+        polygonOffset: true, polygonOffsetFactor: -2
+      }));
+      mesh.receiveShadow = true;
+      group.add(mesh);
+      return mesh;
+    }
+
+    function makeCheckerTexture() {
+      const s = 64, cv = document.createElement('canvas');
+      cv.width = cv.height = s;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, s, s);
+      ctx.fillStyle = '#111';
+      const c = s / 4;
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++)
+        if ((i + j) % 2 === 0) ctx.fillRect(i * c, j * c, c, c);
+      const tex = new THREE.CanvasTexture(cv);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function addMarkers(startP, endP, scale = 1) {
+      const g = new THREE.Group();
+      // 起点：绿色球
+      if (startP) {
+        const ball = new THREE.Mesh(
+          new THREE.SphereGeometry(0.14, 16, 12),
+          new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.3 })
+        );
+        ball.position.copy(startP);
+        g.add(ball);
+      }
+      // 终点（可选）：旗杆 + 格子旗
+      if (endP) {
+        const pole = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.025 * scale, 0.025 * scale, 0.7 * scale, 8),
+          new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.5 })
+        );
+        pole.position.copy(endP).add(new THREE.Vector3(0, 0.35 * scale, 0));
+        g.add(pole);
+        const flag = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.34 * scale, 0.22 * scale),
+          new THREE.MeshBasicMaterial({ map: makeCheckerTexture(), side: THREE.DoubleSide })
+        );
+        flag.position.copy(endP).add(new THREE.Vector3(0.18 * scale, 0.6 * scale, 0));
+        g.add(flag);
+      }
+      return g;
+    }
+
+    function buildTrack(byLetter) {
+      const F = (L, id) => byLetter[L].find(f => f.id === id);
+      const n9 = F('N', 9), n5 = F('N', 5), n7 = F('N', 7), n4 = F('N', 4);
+      const y3 = F('Y', 3), y4 = F('Y', 4);
+      // 注：S 暂不接入赛道（按要求移除其赛道段与变形碎边）
+
+      // 隧道口：底边放在「所在面」的最底边上（取竖直墙面处的最低三角面定位 x/z）
+      const mouthAt = f => {
+        const onWall = f.candidates.filter(q => q.area > 0.004 && Math.abs(q.n.x) > 0.9);
+        const low = (onWall.length ? onWall : f.candidates.filter(q => q.area > 0.004))
+          .sort((a, b) => a.c.y - b.c.y)[0];
+        const n = onWall.length
+          ? new THREE.Vector3(Math.sign(low.n.x), 0, 0)
+          : low.n.clone().normalize();
+        return { p: new THREE.Vector3(low.c.x, f.min.y, 0), n };
+      };
+      const M7 = mouthAt(n7), M4 = mouthAt(n4), M3 = mouthAt(y3), M4y = mouthAt(y4);
+      const UP = new THREE.Vector3(0, 1, 0);
+
+      // 1-2. 全程平铺：N 的 9 号顶面 → 在公共边处折到 5 号斜壁 → 一直铺到 7 号洞口底边
+      // （5 号斜壁的最底边恰好就是 7 号洞口所在面的最底边，路面无缝接入洞口）
+      const start = new THREE.Vector3(n9.min.x + 0.06, n9.max.y, 0);
+      const edgeTop = new THREE.Vector3(n9.max.x, n9.max.y, 0); // 顶面与斜壁的公共边
+      addStrip([
+        { p: start, n: UP },
+        { p: edgeTop, n: UP },
+        { p: M7.p, n: n5.n }
+      ], 0.32);
+
+      // 3. N7⇢N4 拱形隧道：洞底边贴在 7/4 号面各自的最底边
+      TRACK_GROUP.add(addTunnel(M7.p, M4.p, M7.n, M4.n));
+
+      // 4. 地面平铺：N 出洞口底边 → Y 进洞口底边
+      addStrip([
+        { p: new THREE.Vector3(M4.p.x, 0.04, 0), n: UP },
+        { p: new THREE.Vector3(M3.p.x, 0.04, 0), n: UP }
+      ], 0.4);
+
+      // 5. Y3⇢Y4 底部拱洞（出洞后由 addSTrack 接红色坡道继续上 S）
+      TRACK_GROUP.add(addTunnel(M3.p, M4y.p, M3.n, M4y.n));
+
+      TRACK_GROUP.add(addMarkers(start.clone().add(new THREE.Vector3(0, 0.02, 0)), null)); // 终点旗在 S 上（addSTrack）
+    }
+
+    // ---------- 赛道延伸：出 Y 拱洞后沿红色连接坡道上行，进入 S 沿下弧内缘到终点 ----------
+    // 坡道段沿连接面（朝 S48 收窄的斜面）等高中线铺设：z 中心从 0 渐移到 0.3、宽度渐收；
+    // S 段从变形后的正面顶点取下弧内缘曲线，逐段贴面平铺到内孔右端。
+    // 单独放在 S_TRACK 子组里，拖动顶点后可整体重建。
+    let S_TRACK = null;
+    function addSTrack(SL, byVerts) {
+      if (S_TRACK) {
+        TRACK_GROUP.remove(S_TRACK);
+        S_TRACK.traverse(o => { if (o.geometry) o.geometry.dispose(); });
+      }
+      S_TRACK = new THREE.Group();
+      TRACK_GROUP.add(S_TRACK);
+      const pv = ([L, id]) => byVerts[L].find(v => v.id === id).p;
+      const [a, , c, d] = RED_LINK.ids.map(pv); // a=Y14、c=S48、d=Y13
+      // 坡道面（三角形 a,c,d）的法线（朝上）
+      const n2 = new THREE.Vector3().subVectors(c, a)
+        .cross(new THREE.Vector3().subVectors(d, a)).normalize();
+      if (n2.y < 0) n2.negate();
+      // 中线：x/y 沿等高参数 t（贴合坡面高度），z 中心 0 → 0.3 渐移，宽度随坡面收窄
+      const ramp = [0, 0.25, 0.5, 0.75, 0.9, 1].map(t => ({
+        p: new THREE.Vector3(
+          a.x + t * (c.x - a.x),
+          a.y + t * (c.y - a.y) + 0.02,
+          Math.min(0.3, 0.4 * t)
+        ),
+        n: n2,
+        w: Math.min(0.4, Math.max(0.2, (0.8 - 0.8 * t) * 0.95))
+      }));
+      addStrip(ramp, 0.4, S_TRACK);
+      // S 段：从变形后的正面顶点取「下弧内缘」（内孔下缘）曲线，按 x 分组取该处的
+      // 最低上缘点（排除 y≈0.08 的底边外轮廓与 y>0.95 的中横笔），逐段贴面平铺
+      const UP = new THREE.Vector3(0, 1, 0);
+      const groups = new Map();
+      for (const v of byVerts.S) {
+        if (v.p.z < 0.3 || v.p.x <= c.x || v.p.y < 0.3 || v.p.y > 0.95) continue;
+        const k = Math.round(v.p.x * 50); // 0.02 的 x 容差
+        if (!groups.has(k) || v.p.y < groups.get(k)) groups.set(k, v.p.y);
+      }
+      const seq = [...groups.entries()].sort((a, b) => a[0] - b[0]);
+      // 内缘链的 x 步长 ≤0.1；跳到 S 右侧轮廓点（远处）即视为内孔结束
+      const inner = [];
+      let lastX = c.x;
+      for (const [k, y] of seq) {
+        const x = k / 50;
+        if (x - lastX > 0.15) break;
+        inner.push([x, y]);
+        lastX = x;
+      }
+      const t0 = ramp[ramp.length - 1].p;
+      const sPts = [{ p: t0.clone(), n: UP }];
+      // 等距重采样（段长 0.12）：纹理虚线均匀，不会出现密集栅栏
+      const xEnd = inner.length ? inner[inner.length - 1][0] : t0.x;
+      const at = x => {
+        for (let j = 0; j < inner.length - 1; j++) {
+          const [x0, y0] = inner[j], [x1, y1] = inner[j + 1];
+          if (x >= x0 && x <= x1) return y0 + (y1 - y0) * (x - x0) / (x1 - x0);
+        }
+        return inner.length ? inner[inner.length - 1][1] : t0.y;
+      };
+      let i = 0;
+      for (let x = t0.x + 0.12; x < xEnd; x += 0.12, i++) {
+        sPts.push({
+          p: new THREE.Vector3(x, at(x) + 0.006, Math.max(0.2, 0.3 - i * 0.025)),
+          n: UP
+        });
+      }
+      sPts.push({ p: new THREE.Vector3(xEnd, at(xEnd) + 0.006, 0.2), n: UP }); // 内孔右端终点
+      addStrip(sPts, 0.4, S_TRACK);
+      const end = sPts[sPts.length - 1].p;
+      // 终点旗立在 S 正面外侧（内孔洞口前），避免被下弧右端曲面挡住
+      S_TRACK.add(addMarkers(null, end.clone().add(new THREE.Vector3(-0.12, 0, 0.25)), 0.55));
+      window.__sTrack = { ramp: ramp.length, sPts: sPts.length, end: end.toArray() }; // 调试用
+    }
+
+    // ---------- 红色连接面：顶点 Y14⇢S2 与 Y13⇢S48 两条连线围出的面 ----------
+    // （Y13/Y14 在 Y 的底部，S2/S48 在 S 的左侧同高处，四点围成一块斜面）
+    // 拖动 S2/S48 时通过 updateRedLink() 实时重写
+    const RED_LINK = {
+      ids: [['Y', 14], ['S', 2], ['S', 48], ['Y', 13]],
+      geo: null, linkGeo: null,
+      update(byVerts) {
+        if (!this.geo) return;
+        const p = ([L, id]) => byVerts[L].find(v => v.id === id).p;
+        const [a, b, c, d] = this.ids.map(p);
+        this.geo.attributes.position.array.set([
+          a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z,
+          a.x, a.y, a.z, c.x, c.y, c.z, d.x, d.y, d.z
+        ]);
+        this.geo.attributes.position.needsUpdate = true;
+        this.geo.computeVertexNormals();
+        this.linkGeo.setFromPoints([a, b, d, c]);
+      }
+    };
+
+    function addRedLinkFace(byVerts) {
+      const p = ([L, id]) => byVerts[L].find(v => v.id === id).p;
+      const [a, b, c, d] = RED_LINK.ids.map(p);
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute([
+        a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, // 三角形 1：Y14 → S2 → S48
+        a.x, a.y, a.z, c.x, c.y, c.z, d.x, d.y, d.z  // 三角形 2：Y14 → S48 → Y13
+      ], 3));
+      // 红绿渐变（顶点色，角色固定）：沿横向渐变——上边 Y14⇢S2 一侧红，下边 Y13⇢S48 一侧绿
+      const RED = new THREE.Color(0xef4444), GREEN = new THREE.Color(0x22c55e);
+      geo.setAttribute('color', new THREE.Float32BufferAttribute([
+        ...RED.toArray(), ...RED.toArray(), ...GREEN.toArray(),   // 三角形 1：Y14红 S2红 S48绿
+        ...RED.toArray(), ...GREEN.toArray(), ...GREEN.toArray()  // 三角形 2：Y14红 S48绿 Y13绿
+      ], 3));
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
+        color: 0xffffff, vertexColors: true, side: THREE.DoubleSide,
+        polygonOffset: true, polygonOffsetFactor: -2
+      }));
+      TRACK_GROUP.add(mesh);
+      // 两条指定连线：Y14⇢S2、Y13⇢S48
+      const linkGeo = new THREE.BufferGeometry().setFromPoints([a, b, d, c]);
+      const link = new THREE.LineSegments(
+        linkGeo,
+        new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 })
+      );
+      mesh.add(link);
+      RED_LINK.geo = geo;
+      RED_LINK.linkGeo = linkGeo;
+      window.__redLink = RED_LINK; // 调试用：红色连接面的实时几何
+      return mesh;
+    }
+
+    // ---------- 生成一个立在地面上的 3D 字母 ----------
+    // deform: 可选的几何变形函数（如拉直 S 末端），在面/顶点收集前作用于 geo
+    function buildLetter(font, ch, x, deform = null) {
+      const geo = new TextGeometry(ch, {
+        font, size: 2.4, depth: 0.8, height: 0.8,
+        curveSegments: CURVE_SEG, bevelEnabled: false
+      });
+      geo.computeBoundingBox();
+      const bb = geo.boundingBox;
+      const w = bb.max.x - bb.min.x;
+      geo.translate(-(bb.min.x + bb.max.x) / 2, 0, -0.4); // 水平居中、底边贴地、厚度居中
+      const faces = collectFaces(geo);  // 面数据在变形前收集，保持面数/法线稳定
+      if (deform) deform(geo);          // 仅渲染几何与顶点随变形（拉直 S 末端）
+
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0x2563eb, roughness: 0.45, metalness: 0.1
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = mesh.receiveShadow = true;
+
+      const edges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(geo, 20),
+        new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 })
+      );
+      mesh.add(edges);
+
+      const group = new THREE.Group();
+      group.add(mesh);
+      group.position.x = x;
+
+      // 顶点编号：按坐标去重后的每个顶点贴一枚橙色小号编号贴片
+      const vlabels = new THREE.Group();
+      const verts = collectVertices(geo);
+      for (const v of verts) vlabels.add(makeVertLabel(v.id, v));
+      group.add(vlabels);
+
+      // 拖动支持：把每个去重顶点映射回几何 attribute 的全部索引（正/背面共享位置同步移动），
+      // 并记录对应编号贴片与世界坐标条目
+      const keyOf = v => Math.round(v.x * 1e4) + ',' + Math.round(v.y * 1e4) + ',' + Math.round(v.z * 1e4);
+      const keyMap = new Map(verts.map(v => [keyOf(v.p), v]));
+      const posAttr = geo.attributes.position;
+      for (let i = 0; i < posAttr.count; i++) {
+        const rec = keyMap.get(keyOf(new THREE.Vector3().fromBufferAttribute(posAttr, i)));
+        if (rec) (rec.idx ||= []).push(i);
+      }
+      verts.forEach((v, i) => { v.label = vlabels.children[i]; });
+      // 厚度方向伙伴：同 (x,y)、不同 z 的顶点，拖动时一起移动，侧壁不扭曲
+      const xyMap = new Map();
+      for (const v of verts) {
+        const k = Math.round(v.p.x * 1e4) + ',' + Math.round(v.p.y * 1e4);
+        if (!xyMap.has(k)) xyMap.set(k, []);
+        xyMap.get(k).push(v);
+      }
+      for (const arr of xyMap.values()) {
+        for (const v of arr) v.partners = arr.filter(w => w !== v);
+      }
+      // 网格邻接图：共享三角形边的顶点互连（拖动时沿网格传播位移、保持轮廓相对关系）
+      const idxArr = geo.index ? geo.index.array : null;
+      const triN = idxArr ? idxArr.length / 3 : posAttr.count / 3;
+      const tmp = new THREE.Vector3();
+      const recOf = i => keyMap.get(keyOf(tmp.fromBufferAttribute(posAttr, i)));
+      for (let t = 0; t < triN; t++) {
+        const rs = [recOf(idxArr ? idxArr[t * 3] : t * 3),
+                    recOf(idxArr ? idxArr[t * 3 + 1] : t * 3 + 1),
+                    recOf(idxArr ? idxArr[t * 3 + 2] : t * 3 + 2)];
+        for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) {
+          if (a === b || !rs[a] || !rs[b]) continue;
+          if (!rs[a].adj) rs[a].adj = [];
+          if (!rs[a].adj.some(e => e.rec === rs[b]))
+            rs[a].adj.push({ rec: rs[b], len: rs[a].p.distanceTo(rs[b].p) });
+        }
+      }
+
+      // 赛道/连接面要用世界坐标：把面/顶点数据复制一份并加上字母摆放的 x 偏移
+      const off = new THREE.Vector3(x, 0, 0);
+      const worldVerts = verts.map(v => ({ id: v.id, p: v.p.clone().add(off), rec: v }));
+      const worldFaces = faces.map(f => ({
+        id: f.id, n: f.n.clone(),
+        c: f.c.clone().add(off), min: f.min.clone().add(off), max: f.max.clone().add(off),
+        low: f.low.clone().add(off), high: f.high.clone().add(off),
+        best: { c: f.best.c.clone().add(off), n: f.best.n.clone(), area: f.best.area },
+        candidates: f.candidates.map(q => ({ c: q.c.clone().add(off), n: q.n.clone(), area: q.area }))
+      }));
+
+      return { group, mesh, geo, vlabels, edges, mat, count: faces.length, vcount: verts.length, width: w, faces: worldFaces, verts: worldVerts };
+    }
+
+    // ---------- 加载字体并搭建字母 ----------
+    function loadFont(i = 0) {
+      new FontLoader().load(FONT_URLS[i], onFont, undefined, () => {
+        if (i + 1 < FONT_URLS.length) loadFont(i + 1);
+        else { info.textContent = '字体加载失败，请检查网络后刷新'; document.getElementById('loading').style.display = 'flex'; }
+      });
+    }
+
+    function onFont(font) {
+      const letters = ['N', 'Y', 'S'];
+      const gap = 0.9;
+      // 先按宽度计算总宽，再摆位
+      const probe = letters.map(ch => {
+        const g = new TextGeometry(ch, { font, size: 2.4, depth: 0.8, height: 0.8, curveSegments: CURVE_SEG, bevelEnabled: false });
+        g.computeBoundingBox();
+        const w = g.boundingBox.max.x - g.boundingBox.min.x;
+        g.dispose();
+        return w;
+      });
+      const total = probe.reduce((a, b) => a + b, 0) + gap * (letters.length - 1);
+      let cursor = -total / 2;
+      const counts = [];
+      const byLetter = {};
+      const byVerts = {};
+      let SL = null; // S 字母（拖动目标）
+      letters.forEach((ch, i) => {
+        const plan = ch === 'S' ? S_PLANS[S_PLAN] : null;
+        const deform = !plan ? null
+          : plan.type === 'shear' ? g => deformSShear(g, plan)
+          : plan.type === 'mix' ? g => deformSMix(g, plan)
+          : g => deformS(g, plan);
+        const L = buildLetter(font, ch, cursor + probe[i] / 2, deform);
+        if (ch === 'S') SL = L;
+        scene.add(L.group);
+        cursor += probe[i] + gap;
+        counts.push(`${ch}: ${L.count} 面 · ${L.vcount} 点`);
+        byLetter[ch] = L.faces;
+        byVerts[ch] = L.verts;
+        // 控件联动
+        document.getElementById('optVerts').addEventListener('change', e => { L.vlabels.visible = e.target.checked; });
+        document.getElementById('optEdges').addEventListener('change', e => { L.edges.visible = e.target.checked; });
+        document.getElementById('optWire').addEventListener('change', e => { L.mat.wireframe = e.target.checked; });
+      });
+      buildTrack(byLetter); // 赛道：N9 → N5 → N7⇢4 隧道 → Y底部 → Y3⇢4 隧道
+      addRedLinkFace(byVerts); // Y 与 S 之间的红色连接面（Y14⇢S2、Y13⇢S48）
+      applySavedShape(SL, byVerts); // 恢复上次拖好的形状
+      addSTrack(SL, byVerts);  // 赛道延伸：红色坡道 → S 下弧内缘 → 终点
+      setupDrag(SL, byVerts);  // 顶点拖动（S）
+      document.getElementById('optTrack').addEventListener('change', e => { TRACK_GROUP.visible = e.target.checked; });
+      document.getElementById('optRotate').addEventListener('change', e => { controls.autoRotate = e.target.checked; });
+      document.getElementById('optGround').addEventListener('change', e => {
+        ground.visible = e.target.checked;
+        grid.visible = e.target.checked;
+      });
+      info.textContent = counts.join(' · ') + ` · 默认形状：参考图（勾选「拖动S顶点」可微调；?plan=B~F 切换旧方案）`;
+      document.getElementById('route').textContent =
+        '路线：N9 → N5 → N7⇢N4 拱洞 → Y 底 → Y3⇢Y4 底部拱洞 → 红色坡道 → S 下弧内缘 → 终点';
+      window.__nysFaces = byLetter;          // 调试用：各字母面的编号/代表点/法线
+      window.__nysVerts = byVerts;           // 调试用：各字母顶点（世界坐标）
+      window.__nysView = { camera, controls }; // 调试用：视角
+      document.getElementById('loading').style.display = 'none';
+    }
+
+    // ---------- 顶点拖动：勾选「拖动S顶点」后，左键点住 S 的顶点拖动 ----------
+    // 拖一个点时，位移沿网格邻接关系按拓扑距离平滑衰减传播（软选择），
+    // 同一条轮廓线上的邻近点自动跟随、尽量保持相对关系；
+    // 厚度方向伙伴同步（侧壁不扭曲），y 限制不穿地；
+    // 红色连接面与连线实时跟随，并显示衔接斜率读数
+    function updateDragInfo(byVerts) {
+      const p = (L, id) => byVerts[L].find(v => v.id === id).p;
+      const y14 = p('Y', 14), y13 = p('Y', 13);
+      const s2 = p('S', 2), s48 = p('S', 48), q2 = p('S', 202), q3 = p('S', 256);
+      const deg = m => (Math.atan(m) * 180 / Math.PI).toFixed(1);
+      const m1 = (s2.y - y14.y) / (s2.x - y14.x);
+      const m2 = (q2.y - s2.y) / (q2.x - s2.x);
+      const m3 = (s48.y - y13.y) / (s48.x - y13.x);
+      const m4 = (q3.y - s48.y) / (q3.x - s48.x);
+      const d1 = (Math.atan(m2) - Math.atan(m1)) * 180 / Math.PI;
+      const d2 = (Math.atan(m4) - Math.atan(m3)) * 180 / Math.PI;
+      const el = document.getElementById('dragInfo');
+      el.textContent = `S2 y=${s2.y.toFixed(2)} S48 y=${s48.y.toFixed(2)} · `
+        + `红线 ${deg(m1)}° vs S面 ${deg(m2)}°（差 ${d1.toFixed(1)}°）· `
+        + `下边差 ${d2.toFixed(1)}°（两个差值都为 0° 即相切）`;
+    }
+
+    // 形状持久化：按顶点编号顺序保存 S 的局部 (x,y)，刷新后自动恢复
+    const SHAPE_KEY = 'nysShapeS';
+    // 默认形状：按参考图调好的 S（268 个去重顶点的局部 x,y，按编号顺序），
+    // 页面默认加载它；手动拖动后的结果存 localStorage，优先于默认值
+    const DEFAULT_SHAPE = [[-0.9007,0.1029],[-0.9007,0.1029],[-0.7914,0.08],[-0.7914,0.08],[-0.948,1.7256],[-0.948,1.7256],[-0.678,0.08],[-0.678,0.08],[-0.9401,1.8415],[-0.9401,1.8415],[-0.9375,1.6021],[-0.9375,1.6021],[-0.9165,1.9493],[-0.9165,1.9493],[-0.9059,1.4909],[-0.9059,1.4909],[-0.5627,0.08],[-0.5627,0.08],[-0.8772,2.049],[-0.8772,2.049],[-0.8532,1.392],[-0.8532,1.392],[-0.4473,0.0884],[-0.4473,0.0884],[-0.8221,2.1405],[-0.8221,2.1405],[-0.7795,1.3053],[-0.7795,1.3053],[-0.3325,0.1049],[-0.3325,0.1049],[-0.7513,2.2239],[-0.7513,2.2239],[-0.6847,1.2309],[-0.6847,1.2309],[-0.6648,2.2992],[-0.6648,2.2992],[-0.2235,0.1175],[-0.2235,0.1175],[-0.5753,2.3593],[-0.5753,2.3593],[-0.5688,1.1688],[-0.5688,1.1688],[-0.1353,0.1246],[-0.1353,0.1246],[-0.5355,1.1577],[-0.5355,1.1577],[-0.7098,0.6099],[-0.7098,0.6099],[-0.7015,0.5638],[-0.7015,0.5638],[-0.4795,2.4085],[-0.4795,2.4085],[-0.4691,1.1389],[-0.4691,1.1389],[-0.468,1.7808],[-0.468,1.7808],[-0.4641,1.8285],[-0.4641,1.8285],[-0.6844,0.533],[-0.6844,0.533],[-0.0553,0.1204],[-0.0553,0.1204],[-0.4576,1.7145],[-0.4576,1.7145],[-0.4523,1.8725],[-0.4523,1.8725],[-0.6576,0.5172],[-0.6576,0.5172],[-0.4326,1.9128],[-0.4326,1.9128],[-0.4264,1.6547],[-0.4264,1.6547],[-0.4051,1.9493],[-0.4051,1.9493],[-0.6212,0.5138],[-0.6212,0.5138],[-0.3774,2.4468],[-0.3774,2.4468],[-0.3744,1.6014],[-0.3744,1.6014],[-0.3697,1.9821],[-0.3697,1.9821],[-0.3696,1.1124],[-0.3696,1.1124],[-0.5751,0.5197],[-0.5751,0.5197],[0.009,0.1139],[0.009,0.1139],[-0.3264,2.0112],[-0.3264,2.0112],[-0.3016,1.5547],[-0.3016,1.5547],[-0.5183,0.532],[-0.5183,0.532],[-0.286,2.0317],[-0.286,2.0317],[-0.2691,2.4741],[-0.2691,2.4741],[-0.4606,0.5458],[-0.4606,0.5458],[-0.2432,2.0485],[-0.2432,2.0485],[-0.2371,1.0781],[-0.2371,1.0781],[0.0743,0.0993],[0.0743,0.0993],[-0.208,1.5145],[-0.208,1.5145],[-0.198,2.0616],[-0.198,2.0616],[-0.3979,0.5595],[-0.3979,0.5595],[-0.1545,2.4905],[-0.1545,2.4905],[-0.1504,2.0709],[-0.1504,2.0709],[-0.3303,0.5724],[-0.3303,0.5724],[0.1442,0.08],[0.1442,0.08],[-0.1004,2.0765],[-0.1004,2.0765],[-0.0936,1.4808],[-0.0936,1.4808],[-0.2578,0.584],[-0.2578,0.584],[-0.0715,1.0361],[-0.0715,1.0361],[-0.048,2.0784],[-0.048,2.0784],[-0.0336,2.496],[-0.0336,2.496],[-0.1801,0.5934],[-0.1801,0.5934],[0.0115,2.0757],[0.0115,2.0757],[0.2248,0.08],[0.2248,0.08],[-0.0973,0.5991],[-0.0973,0.5991],[0.0685,2.0677],[0.0685,2.0677],[0.0925,2.4904],[0.0925,2.4904],[0.1073,1.4325],[0.1073,1.4325],[-0.0287,0.6002],[-0.0287,0.6002],[0.123,2.0544],[0.123,2.0544],[0.1272,0.9864],[0.1272,0.9864],[0.3058,0.08],[0.3058,0.08],[0.0383,0.5983],[0.0383,0.5983],[0.1749,2.0357],[0.1749,2.0357],[0.2115,2.4736],[0.2115,2.4736],[0.1035,0.5937],[0.1035,0.5937],[0.2243,2.0117],[0.2243,2.0117],[0.2423,0.9518],[0.2423,0.9518],[0.1669,0.5865],[0.1669,0.5865],[0.2712,1.9824],[0.2712,1.9824],[0.3834,0.08],[0.3834,0.08],[0.2747,1.3915],[0.2747,1.3915],[0.2285,0.5767],[0.2285,0.5767],[0.3135,1.9482],[0.3135,1.9482],[0.3234,2.4456],[0.3234,2.4456],[0.3365,0.9104],[0.3365,0.9104],[0.3493,1.9096],[0.3493,1.9096],[0.288,0.5663],[0.288,0.5663],[0.3786,1.8666],[0.3786,1.8666],[0.4592,0.08],[0.4592,0.08],[0.3518,0.5632],[0.3518,0.5632],[0.4013,1.8192],[0.4013,1.8192],[0.4086,1.3578],[0.4086,1.3578],[0.4098,0.8622],[0.4098,0.8622],[0.4175,1.7674],[0.4175,1.7674],[0.4272,1.7112],[0.4272,1.7112],[0.4283,2.4064],[0.4283,2.4064],[0.4038,0.5702],[0.4038,0.5702],[0.4621,0.8072],[0.4621,0.8072],[0.4446,0.5862],[0.4446,0.5862],[0.4745,0.6105],[0.4745,0.6105],[0.4935,0.746],[0.4935,0.746],[0.532,0.08],[0.532,0.08],[0.4939,0.6425],[0.4939,0.6425],[0.5025,0.6826],[0.5025,0.6826],[0.5091,1.3315],[0.5091,1.3315],[0.5261,2.356],[0.5261,2.356],[0.5761,1.3125],[0.5761,1.3125],[0.6163,0.08],[0.6163,0.08],[0.6096,1.3008],[0.6096,1.3008],[0.6168,2.2944],[0.6168,2.2944],[0.6951,0.1249],[0.6951,0.1249],[0.7055,2.2169],[0.7055,2.2169],[0.7262,1.2377],[0.7262,1.2377],[0.7781,2.1315],[0.7781,2.1315],[0.7825,0.2077],[0.7825,0.2077],[0.8216,1.1621],[0.8216,1.1621],[0.8346,2.0382],[0.8346,2.0382],[0.8579,0.2981],[0.8579,0.2981],[0.8749,1.9371],[0.8749,1.9371],[0.8958,1.074],[0.8958,1.074],[0.8991,1.8281],[0.8991,1.8281],[0.9072,1.7112],[0.9072,1.7112],[0.9162,0.3942],[0.9162,0.3942],[0.9488,0.9733],[0.9488,0.9733],[0.9579,0.4989],[0.9579,0.4989],[0.9806,0.8601],[0.9806,0.8601],[0.9829,0.6123],[0.9829,0.6123],[0.9912,0.7344],[0.9912,0.7344]];
+    function saveShape(byVerts) {
+      try {
+        localStorage.setItem(SHAPE_KEY,
+          JSON.stringify(byVerts.S.map(v => [+v.rec.p.x.toFixed(4), +v.rec.p.y.toFixed(4)])));
+      } catch (_) {}
+    }
+    function applySavedShape(SL, byVerts) {
+      let arr;
+      try { arr = JSON.parse(localStorage.getItem(SHAPE_KEY) || 'null'); } catch (_) {}
+      if (!Array.isArray(arr) || arr.length !== byVerts.S.length) {
+        // 显式 ?plan=B~F 时保留方案变形便于对比；默认访问则加载内置默认形状
+        const hasPlan = new URLSearchParams(location.search).has('plan') && S_PLAN !== 'A';
+        arr = hasPlan ? null : DEFAULT_SHAPE;
+      }
+      if (!arr || arr.length !== byVerts.S.length) return;
+      const pos = SL.geo.attributes.position;
+      byVerts.S.forEach((wv, i) => {
+        const [x, y] = arr[i], t = wv.rec;
+        for (const j of t.idx) pos.setXYZ(j, x, y, pos.getZ(j));
+        t.p.set(x, y, t.p.z);
+        if (t.label) t.label.position.set(x, y, t.p.z);
+        wv.p.set(x + SL.group.position.x, y, t.p.z);
+      });
+      pos.needsUpdate = true;
+      SL.geo.computeVertexNormals();
+      SL.edges.geometry.dispose();
+      SL.edges.geometry = new THREE.EdgesGeometry(SL.geo, 20);
+      RED_LINK.update(byVerts);
+    }
+
+    // 从拖动点沿网格邻接的最短路径距离（Dijkstra）；厚度伙伴零成本同步
+    function computeDists(src) {
+      const dist = new Map([[src, 0]]);
+      const q = [[0, src]];
+      while (q.length) {
+        q.sort((a, b) => a[0] - b[0]);
+        const [d, u] = q.shift();
+        if (d > dist.get(u)) continue;
+        for (const e of (u.adj || [])) {
+          const nd = d + e.len;
+          if (nd < (dist.get(e.rec) ?? Infinity)) { dist.set(e.rec, nd); q.push([nd, e.rec]); }
+        }
+        for (const p of (u.partners || [])) {
+          if (d < (dist.get(p) ?? Infinity)) { dist.set(p, d); q.push([d, p]); }
+        }
+      }
+      return dist;
+    }
+
+    function setupDrag(SL, byVerts) {
+      const el = renderer.domElement;
+      const ray = new THREE.Raycaster();
+      const ndc = new THREE.Vector2();
+      const sm = t => { t = Math.min(Math.max(t, 0), 1); return t * t * (3 - 2 * t); };
+      let drag = null; // { wv, plane, startWorld, dists, minY }
+
+      const pick = e => {
+        const rect = el.getBoundingClientRect();
+        const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+        let best = null, bd = 26 * 26;
+        const v = new THREE.Vector3();
+        for (const wv of byVerts.S) {
+          v.copy(wv.p).project(camera);
+          const d = ((v.x * 0.5 + 0.5) * rect.width - mx) ** 2
+                  + ((-v.y * 0.5 + 0.5) * rect.height - my) ** 2;
+          if (d < bd) { bd = d; best = wv; }
+        }
+        return best;
+      };
+
+      el.addEventListener('pointerdown', e => {
+        if (!document.getElementById('optDrag').checked || e.button !== 0) return;
+        const wv = pick(e);
+        if (!wv) return;
+        const camDir = new THREE.Vector3();
+        camera.getWorldDirection(camDir);
+        // 快照原始位置 + 预计算从拖动点沿网格的距离表（拖动中传播范围不变，只更新位移量）
+        let minY = Infinity;
+        for (const w of byVerts.S) {
+          w.rec.orig = w.rec.p.clone();
+          if (w.rec.p.y < minY) minY = w.rec.p.y;
+        }
+        drag = {
+          wv,
+          plane: new THREE.Plane().setFromNormalAndCoplanarPoint(camDir, wv.p),
+          startWorld: wv.p.clone(),
+          dists: computeDists(wv.rec),
+          minY
+        };
+        controls.enabled = false; // 拖顶点时不旋转视角
+        try { el.setPointerCapture(e.pointerId); } catch (_) {}
+        e.preventDefault();
+      });
+
+      el.addEventListener('pointermove', e => {
+        if (!drag) return;
+        const rect = el.getBoundingClientRect();
+        ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1,
+                -((e.clientY - rect.top) / rect.height) * 2 + 1);
+        ray.setFromCamera(ndc, camera);
+        const hit = new THREE.Vector3();
+        if (!ray.ray.intersectPlane(drag.plane, hit)) return;
+        const dx = hit.x - drag.startWorld.x;
+        const dy = hit.y - drag.startWorld.y;
+        const R = +document.getElementById('dragR').value; // 影响范围（拓扑距离）
+        const pos = SL.geo.attributes.position;
+        for (const w of byVerts.S) {
+          const t = w.rec;
+          const dd = drag.dists.get(t);
+          const k = sm(Math.max(0, 1 - dd / R));
+          if (k <= 0) continue;
+          const nx = t.orig.x + dx * k;
+          const ny = Math.max(t.orig.y + dy * k, drag.minY); // 整体不穿地
+          for (const i of t.idx) pos.setXYZ(i, nx, ny, pos.getZ(i));
+          t.p.set(nx, ny, t.p.z);
+          w.p.set(nx + SL.group.position.x, ny, t.p.z);
+          if (t.label) t.label.position.set(nx, ny, t.p.z);
+        }
+        pos.needsUpdate = true;
+        SL.geo.computeVertexNormals();
+        RED_LINK.update(byVerts);
+        updateDragInfo(byVerts);
+      });
+
+      const end = () => {
+        if (!drag) return;
+        drag = null;
+        controls.enabled = true;
+        SL.edges.geometry.dispose();
+        SL.edges.geometry = new THREE.EdgesGeometry(SL.geo, 20); // 重建描边
+        addSTrack(SL, byVerts); // 按新形状重建坡道与 S 段赛道
+        saveShape(byVerts); // 自动保存当前形状
+      };
+      el.addEventListener('pointerup', end);
+      el.addEventListener('pointercancel', end);
+
+      document.getElementById('optDrag').addEventListener('change', e => {
+        el.style.cursor = e.target.checked ? 'crosshair' : '';
+        if (e.target.checked) updateDragInfo(byVerts);
+        else document.getElementById('dragInfo').textContent = '';
+      });
+      document.getElementById('btnResetS').addEventListener('click', () => {
+        try { localStorage.removeItem(SHAPE_KEY); } catch (_) {}
+        location.reload();
+      });
+    }
+
+    // ---------- 渲染循环 / 自适应 ----------
+    function resize() {
+      const w = stage.clientWidth, h = stage.clientHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+      renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    }
+    addEventListener('resize', resize);
+    resize();
+
+    renderer.setAnimationLoop(() => {
+      controls.update();
+      renderer.render(scene, camera);
+    });
+
+    loadFont();
+  </script>
+</body>
+</html>

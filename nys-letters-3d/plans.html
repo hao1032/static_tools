@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>红色连接面 · 相切方案对比</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 28px 32px 60px; background: #f1f5f9; color: #0f172a;
+           font: 14px/1.6 system-ui, -apple-system, "PingFang SC", sans-serif; }
+    h1 { margin: 0 0 6px; font-size: 22px; }
+    .lead { margin: 0 0 22px; color: #475569; max-width: 980px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); gap: 20px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;
+            box-shadow: 0 1px 3px rgba(15,23,42,.06); }
+    .card.pick { border: 2px solid #2563eb; }
+    .hd { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid #eef2f7; }
+    .tag { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px;
+           border-radius: 8px; background: #2563eb; color: #fff; font-weight: 700; font-size: 16px; flex: none; }
+    .hd h2 { margin: 0; font-size: 15px; font-weight: 650; }
+    .hd .sub { color: #64748b; font-size: 12px; margin-left: auto; white-space: nowrap; }
+    .imgs { display: grid; grid-template-columns: 1fr; gap: 1px; background: #e2e8f0; }
+    .imgs a { display: block; }
+    .imgs img { width: 100%; display: block; }
+    .cap { font-size: 11px; color: #94a3b8; padding: 3px 16px 0; letter-spacing: .3px; }
+    .body { padding: 12px 16px 16px; }
+    .desc { margin: 0 0 10px; color: #334155; font-size: 13px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+    th, td { padding: 4px 6px; text-align: left; border-bottom: 1px solid #f1f5f9; }
+    th { color: #64748b; font-weight: 500; }
+    td b { color: #0f172a; }
+    .ok { color: #15803d; font-weight: 650; }
+    .near { color: #b45309; font-weight: 650; }
+    .no { color: #b91c1c; font-weight: 650; }
+    .go { display: inline-block; margin-top: 12px; padding: 6px 14px; border-radius: 7px;
+          background: #eff6ff; color: #1d4ed8; text-decoration: none; font-size: 13px; font-weight: 600; }
+    .go:hover { background: #dbeafe; }
+    .note { margin-top: 26px; max-width: 980px; background: #fff; border: 1px solid #e2e8f0;
+            border-radius: 10px; padding: 14px 18px; color: #475569; font-size: 13px; }
+    .note b { color: #0f172a; }
+    code { background: #f1f5f9; padding: 1px 5px; border-radius: 4px; }
+  </style>
+</head>
+<body>
+  <h1>红色连接面 × S 的 2 / 48 / 202 / 256 面 · 相切方案对比</h1>
+  <p class="lead">
+    「相切」判据：红色面的上边 <code>Y14→S2</code> 与 S 面的 <code>S2→S202</code> 斜率一致，
+    下边 <code>Y13→S48</code> 与 <code>S48→S256</code> 斜率一致（衔接处无折角）。
+    所有方案只动 S 的顶点、顶点编号保持 2/48/202/256、红色面仍按这四个编号连接；N / Y 与赛道不变。
+    每张卡片上为整体视角、下为衔接特写。点「实时预览」可旋转查看。
+  </p>
+  <div class="grid" id="grid"></div>
+  <div class="note">
+    <b>说明</b>：完全相切需要把 S 末端抬高到 S 斜面原有的陡度，因此红色面会比「最平缓」方案略陡；
+    若更看重平缓而允许一点点折角，看 D / E。
+    另尝试过「大幅压低 S202/S256」来把斜面变缓（约 18°~20°），但 S 上弧轮廓会自交、正面碎裂，已淘汰。
+    <br />选好后告诉我方案字母（A~F），我会把它设为默认，并清理其余方案。
+  </div>
+
+  <script>
+    const plans = [
+      { id: 'A', name: '原始 S（参考）', tagline: '不相切 · 形变无',
+        desc: '不做任何变形。红色面约 25°，S 面约 34°，衔接处有明显折角。作为对照基准。',
+        y: '0.76 / 0.76 / 1.71 / 1.71', slopes: '0.47 vs 0.67（上）· 0.36 vs 0.68（下）',
+        verdict: 'no', verdictText: '不相切（折角约 9° / 15°）' },
+      { id: 'B', name: '完全相切 · 锚点位移', tagline: '相切 · 末端上翘明显',
+        desc: '把 S2→0.92、S48→1.04 两个锚点直接抬升，S 斜面完全不动。斜率精确对齐，但末端局部拉伸、S 中部有折线。',
+        y: '0.92 / 1.04 / 1.71 / 1.71', slopes: '0.56 vs 0.56（上）· 0.49 vs 0.48（下）',
+        verdict: 'ok', verdictText: '完全相切 · 红色面约 29°' },
+      { id: 'C', name: '完全相切 · 平滑剪切', tagline: '相切 · 折痕更少',
+        desc: '同 B 的目标点，但用近似仿射剪切场均匀抬起末端（位移梯度均匀），折痕比 B 少，末端呈楔形上翘。',
+        y: '0.92 / 1.04 / 1.71 / 1.71', slopes: '0.57 vs 0.56（上）· 0.49 vs 0.48（下）',
+        verdict: 'ok', verdictText: '完全相切 · 红色面约 30°' },
+      { id: 'D', name: '近似相切 · 形变最小', tagline: '近相切 · 最自然',
+        desc: '末端只微抬（S2→0.80、S48→0.90），S 完全不动。红色面约 26°，衔接处只剩很小的折角，S 字形最接近原始。',
+        y: '0.80 / 0.90 / 1.71 / 1.71', slopes: '0.49 vs 0.64（上）· 0.42 vs 0.58（下）',
+        verdict: 'near', verdictText: '近似相切（折角约 6° / 7°）· 红色面约 26°' },
+      { id: 'E', name: '近似相切 · 平滑剪切', tagline: '近相切 · 更顺',
+        desc: '剪切强度减半，末端轻抬（S2→0.84、S48→0.90），形变平滑。上边折角更小，红色面约 28°。',
+        y: '0.84 / 0.90 / 1.71 / 1.71', slopes: '0.52 vs 0.61（上）· 0.42 vs 0.58（下）',
+        verdict: 'near', verdictText: '近似相切（折角约 4° / 7°）· 红色面约 28°' },
+      { id: 'F', name: '完全相切 · 形变分散', tagline: '相切 · 位移量最小',
+        desc: '末端微抬（0.83 / 0.94）+ 上弧下缘整条带微降 0.15（整条边同步、不横向拉扯）。两端分担，各处位移量都更小，S 上弧保持完整。',
+        y: '0.84 / 0.94 / 1.56 / 1.56', slopes: '0.51 vs 0.51（上）· 0.44 vs 0.44（下）',
+        verdict: 'ok', verdictText: '完全相切 · 红色面约 27°' }
+    ];
+
+    document.getElementById('grid').innerHTML = plans.map(p => `
+      <div class="card">
+        <div class="hd">
+          <span class="tag">${p.id}</span>
+          <h2>${p.name}</h2>
+          <span class="sub">${p.tagline}</span>
+        </div>
+        <div class="imgs">
+          <a href="plans/plan-${p.id}-all.png" target="_blank"><img src="plans/plan-${p.id}-all.png" alt="方案 ${p.id} 整体视角" /></a>
+          <a href="plans/plan-${p.id}-close.png" target="_blank"><img src="plans/plan-${p.id}-close.png" alt="方案 ${p.id} 衔接特写" /></a>
+        </div>
+        <div class="cap">上：整体视角　下：红色面与 S 的衔接特写</div>
+        <div class="body">
+          <p class="desc">${p.desc}</p>
+          <table>
+            <tr><th>S2 / S48 / S202 / S256 高度</th><td><b>${p.y}</b></td></tr>
+            <tr><th>衔接边斜率对比</th><td><b>${p.slopes}</b></td></tr>
+            <tr><th>结论</th><td class="${p.verdict}">${p.verdictText}</td></tr>
+          </table>
+          <a class="go" href="./?plan=${p.id}" target="_blank">实时预览方案 ${p.id} ↗</a>
+        </div>
+      </div>
+    `).join('');
+  </script>
+</body>
+</html>
