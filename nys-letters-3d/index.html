@@ -55,6 +55,7 @@
     <label><input type="checkbox" id="optVerts" checked> 顶点编号</label>
     <label><input type="checkbox" id="optWire"> 线框</label>
     <label><input type="checkbox" id="optTrack" checked> 赛道</label>
+    <label><input type="checkbox" id="optMid" checked> ABC标记</label>
     <label><input type="checkbox" id="optRotate"> 自动旋转</label>
     <label><input type="checkbox" id="optGround" checked> 地面</label>
     <label><input type="checkbox" id="optEdges" checked> 描边</label>
@@ -420,8 +421,8 @@
     function addTunnel(a, b, na, nb) {
       const g = new THREE.Group();
       // 拱形洞口贴在洞所在的面上：外圈黄色描边 + 内部深色洞
-      const trimGeo = new THREE.ShapeGeometry(archShape(0.52, 0.26));
-      const holeGeo = new THREE.ShapeGeometry(archShape(0.44, 0.22));
+      const trimGeo = new THREE.ShapeGeometry(archShape(0.68, 0.34)); // 加宽后的拱门
+      const holeGeo = new THREE.ShapeGeometry(archShape(0.58, 0.29));
       const trimMat = new THREE.MeshBasicMaterial({
         color: 0xfbbf24, side: THREE.DoubleSide,
         polygonOffset: true, polygonOffsetFactor: -3
@@ -451,8 +452,8 @@
       const cv = document.createElement('canvas');
       cv.width = cv.height = 256;
       const ctx = cv.getContext('2d');
-      ctx.fillStyle = '#475569'; ctx.fillRect(0, 0, 256, 256); // 沥青
-      ctx.fillStyle = '#facc15';                                // 黄色边线
+      ctx.fillStyle = '#ff9ec7'; ctx.fillRect(0, 0, 256, 256); // 粉色路面
+      ctx.fillStyle = '#d946a0';                                // 深粉边线
       ctx.fillRect(8, 0, 18, 256); ctx.fillRect(230, 0, 18, 256);
       ctx.fillStyle = '#f8fafc';                                // 中央虚线
       for (let y = 8; y < 256; y += 64) ctx.fillRect(119, y, 18, 36);
@@ -470,27 +471,27 @@
       const pos = [], uv = [], idx = [];
       const rows = [];
       let v0 = 0; // 累计里程，用作纹理 v 坐标
-      for (let s = 0; s < pts.length - 1; s++) {
-        const n = pts[s].n;
+      for (let s = 0; s < pts.length; s++) {
+        const n = pts[s].n.clone().normalize();
         const a = pts[s].p.clone().addScaledVector(n, 0.006); // 微抬避免与面 z-fighting
-        const b = pts[s + 1].p.clone().addScaledVector(n, 0.006);
-        const tan = new THREE.Vector3().subVectors(b, a);
-        const len = tan.length();
-        tan.normalize();
+        // 切线用中心差分（端点取单侧），使相邻段共享同一行顶点 → 连续曲面
+        const tan = new THREE.Vector3().subVectors(
+          pts[Math.min(s + 1, pts.length - 1)].p,
+          pts[Math.max(s - 1, 0)].p
+        );
         let side = new THREE.Vector3().crossVectors(n, tan);
         if (side.lengthSq() < 1e-8) side.set(0, 0, 1);
         side.normalize();
-        const wl = (pts[s].w ?? width) / 2, wr = (pts[s + 1].w ?? width) / 2; // 每点可带自己的宽度
-        rows.push({ l: a.clone().addScaledVector(side, -wl), r: a.clone().addScaledVector(side, wl), v: v0 });
-        v0 += len;
-        rows.push({ l: b.clone().addScaledVector(side, -wr), r: b.clone().addScaledVector(side, wr), v: v0 });
+        const w = (pts[s].w ?? width) / 2; // 每点可带自己的宽度
+        rows.push({ l: a.clone().addScaledVector(side, -w), r: a.clone().addScaledVector(side, w), v: v0 });
+        if (s < pts.length - 1) v0 += pts[s + 1].p.distanceTo(pts[s].p);
       }
       rows.forEach(r => {
         pos.push(r.l.x, r.l.y, r.l.z, r.r.x, r.r.y, r.r.z);
         uv.push(0, r.v * 2, 1, r.v * 2);
       });
       for (let s = 0; s < pts.length - 1; s++) {
-        const k = s * 4; // 每段占 2 行、每行 2 个顶点
+        const k = s * 2; // 每行 2 个顶点，相邻段共享行 → computeVertexNormals 平滑法线
         idx.push(k, k + 1, k + 2, k + 1, k + 3, k + 2);
       }
       const geo = new THREE.BufferGeometry();
@@ -577,7 +578,7 @@
         { p: start, n: UP },
         { p: edgeTop, n: UP },
         { p: M7.p, n: n5.n }
-      ], 0.32);
+      ], 0.44); // 加宽：0.32 → 0.44
 
       // 3. N7⇢N4 拱形隧道：洞底边贴在 7/4 号面各自的最底边
       TRACK_GROUP.add(addTunnel(M7.p, M4.p, M7.n, M4.n));
@@ -586,133 +587,85 @@
       addStrip([
         { p: new THREE.Vector3(M4.p.x, 0.04, 0), n: UP },
         { p: new THREE.Vector3(M3.p.x, 0.04, 0), n: UP }
-      ], 0.4);
+      ], 0.55); // 加宽：0.4 → 0.55
 
-      // 5. Y3⇢Y4 底部拱洞（出洞后由 addSTrack 接红色坡道继续上 S）
+      // 5. Y3⇢Y4 底部拱洞（赛道终点）
       TRACK_GROUP.add(addTunnel(M3.p, M4y.p, M3.n, M4y.n));
 
-      TRACK_GROUP.add(addMarkers(start.clone().add(new THREE.Vector3(0, 0.02, 0)), null)); // 终点旗在 S 上（addSTrack）
+      TRACK_GROUP.add(addMarkers(start.clone().add(new THREE.Vector3(0, 0.02, 0)), null)); // 起点标记
     }
 
-    // ---------- 赛道延伸：出 Y 拱洞后沿红绿坡道上行，进入 S 沿下弧内缘到终点 ----------
-    // 坡道段沿红绿直纹面的中央母线铺设（逐点取面局部法线、宽度随端面收窄），
-    // 路面始终居中于红绿渐变之间；S 段从变形后的正面顶点取下弧内缘曲线，
-    // 逐段贴面平铺到内孔右端。单独放在 S_TRACK 子组里，拖动顶点后可整体重建。
-    let S_TRACK = null;
-    function addSTrack(SL, byVerts) {
-      if (S_TRACK) {
-        TRACK_GROUP.remove(S_TRACK);
-        S_TRACK.traverse(o => { if (o.geometry) o.geometry.dispose(); });
-      }
-      S_TRACK = new THREE.Group();
-      TRACK_GROUP.add(S_TRACK);
-      const pv = ([L, id]) => byVerts[L].find(v => v.id === id).p;
-      const [a, b, c, d] = RED_LINK.ids.map(pv); // a=Y14、b=S2、c=S48、d=Y13
-      // 红绿直纹面：P(s,u)=(1-s)·(a+u·(d-a))+s·(b+u·(c-b))，s 沿坡道方向、u 沿厚度方向
-      const face = (s, u) => new THREE.Vector3(
-        (1 - s) * (a.x + u * (d.x - a.x)) + s * (b.x + u * (c.x - b.x)),
-        (1 - s) * (a.y + u * (d.y - a.y)) + s * (b.y + u * (c.y - b.y)),
-        (1 - s) * (a.z + u * (d.z - a.z)) + s * (b.z + u * (c.z - b.z))
-      );
-      const faceN = (s, u) => { // 面局部法线（朝上）
-        const Pu = new THREE.Vector3(
-          (1 - s) * (d.x - a.x) + s * (c.x - b.x),
-          (1 - s) * (d.y - a.y) + s * (c.y - b.y),
-          (1 - s) * (d.z - a.z) + s * (c.z - b.z)
-        );
-        const Ps = new THREE.Vector3().subVectors(face(Math.min(s + 0.01, 1), u), face(s, u)).multiplyScalar(100);
-        const n = new THREE.Vector3().crossVectors(Pu, Ps).normalize();
-        return n.y < 0 ? n.negate() : n;
-      };
-      // 中线沿面的中央母线（u 从 0.5 渐升到 0.8，末端自然接到 S48 附近的内缘高度），
-      // 路面始终贴着面、居中于红绿渐变之间；宽度随 S 端面宽渐收
-      const ramp = [0, 0.25, 0.5, 0.75, 0.9, 1].map(t => {
-        const u = 0.5 + 0.3 * t;
-        return { p: face(t, u), n: faceN(t, u), w: 0.4 - 0.19 * t };
-      });
-      addStrip(ramp, 0.4, S_TRACK);
-      // S 段：从变形后的正面顶点取「下弧内缘」（内孔下缘）曲线，按 x 分组取该处的
-      // 最低上缘点（排除 y≈0.08 的底边外轮廓与 y>0.95 的中横笔），逐段贴面平铺
-      const UP = new THREE.Vector3(0, 1, 0);
-      const groups = new Map();
-      for (const v of byVerts.S) {
-        if (v.p.z < 0.3 || v.p.x <= c.x || v.p.y < 0.3 || v.p.y > 0.72) continue; // 排除内孔右端上升段（y≥0.75）
-        const k = Math.round(v.p.x * 50); // 0.02 的 x 容差
-        if (!groups.has(k) || v.p.y < groups.get(k)) groups.set(k, v.p.y);
-      }
-      const seq = [...groups.entries()].sort((a, b) => a[0] - b[0]);
-      // 内缘链的 x 步长 ≤0.1；跳到 S 右侧轮廓点（远处）即视为内孔结束
-      const inner = [];
-      let lastX = c.x;
-      for (const [k, y] of seq) {
-        const x = k / 50;
-        if (x - lastX > 0.15) break;
-        inner.push([x, y]);
-        lastX = x;
-      }
-      const t0 = ramp[ramp.length - 1].p;
-      const sPts = [{ p: t0.clone(), n: UP, w: ramp[ramp.length - 1].w }];
-      // 等距重采样（段长 0.12）：纹理虚线均匀，不会出现密集栅栏
-      const xEnd = inner.length ? inner[inner.length - 1][0] : t0.x;
-      const at = x => {
-        for (let j = 0; j < inner.length - 1; j++) {
-          const [x0, y0] = inner[j], [x1, y1] = inner[j + 1];
-          if (x >= x0 && x <= x1) return y0 + (y1 - y0) * (x - x0) / (x1 - x0);
-        }
-        return inner.length ? inner[inner.length - 1][1] : t0.y;
-      };
-      let i = 0;
-      for (let x = t0.x + 0.12; x < xEnd; x += 0.12, i++) {
-        sPts.push({
-          // 中线从前 5 步由坡道面（z=0.4）平滑收到 S 厚度中央（z=0.2），之后固定不扭摆
-          p: new THREE.Vector3(x, at(x) + 0.006, i < 5 ? 0.4 - i * 0.04 : 0.2),
-          n: UP,
-          w: [0.26, 0.33][i] || 0.4 // 宽度从坡道窄端平滑恢复到正常路面
-        });
-      }
-      sPts.push({ p: new THREE.Vector3(xEnd, at(xEnd) + 0.006, 0.2), n: UP }); // 内孔右端终点
-      addStrip(sPts, 0.4, S_TRACK);
-      const end = sPts[sPts.length - 1].p;
-      // 终点旗立在 S 正面外侧（内孔洞口前），避免被下弧右端曲面挡住
-      S_TRACK.add(addMarkers(null, end.clone().add(new THREE.Vector3(-0.12, 0, 0.25)), 0.55));
-      window.__sTrack = { ramp: ramp.length, sPts: sPts.length, end: end.toArray(), group: S_TRACK }; // 调试用
-    }
+    // A⇢B、B⇢C 赛道已按要求移除；仅保留 N/Y 段赛道（已染粉色），A/B/C 中点标记仍在。
 
-    // ---------- 红色连接面：Y 底边（Y14⇢Y13）直纹过渡到 S 端（S2⇢S48）的连续斜面 ----------
-    // 四边形 a(Y14)-b(S2)-c(S48)-d(Y13) 分成两个三角形，整面都是斜坡（无竖直补片），
-    // 赛道才能沿面的中央母线铺设；拖动 S2/S48 时实时重写
+    // ---------- 连接面：Y 底边（Y14⇢Y13）直纹过渡到 S 端（S2⇢S48）的平滑粉色曲面 ----------
+    // 直纹面 P(s,u)=(1-s)·(a+u·(d-a))+s·(b+u·(c-b))，细分成网格 + 共享顶点平滑法线；
+    // 拖动 S2/S48 时实时重写
     const RED_LINK = {
       ids: [['Y', 14], ['S', 2], ['S', 48], ['Y', 13]],
+      NS: 24, NU: 8, // 细分密度
       geo: null, linkGeo: null,
       update(byVerts) {
         if (!this.geo) return;
         const p = ([L, id]) => byVerts[L].find(v => v.id === id).p;
         const [a, b, c, d] = this.ids.map(p);
-        this.geo.attributes.position.array.set([
-          a.x, a.y, a.z, b.x, b.y, b.z, d.x, d.y, d.z, // 三角形 1：Y14 → S2 → Y13
-          b.x, b.y, b.z, c.x, c.y, c.z, d.x, d.y, d.z  // 三角形 2：S2 → S48 → Y13
-        ]);
-        this.geo.attributes.position.needsUpdate = true;
+        const pos = this.geo.attributes.position;
+        let k = 0;
+        for (let i = 0; i <= this.NS; i++) {
+          const s = i / this.NS;
+          for (let j = 0; j <= this.NU; j++) {
+            const v = redFace(a, b, c, d, s, j / this.NU);
+            pos.setXYZ(k++, v.x, v.y, v.z);
+          }
+        }
+        pos.needsUpdate = true;
         this.geo.computeVertexNormals();
         this.linkGeo.setFromPoints([a, b, d, c]);
       }
     };
 
+    // 粉色直纹面上的点与朝上法线（RED_LINK.update 用它重算细分网格）
+    function redFace(a, b, c, d, s, u) {
+      return new THREE.Vector3(
+        (1 - s) * (a.x + u * (d.x - a.x)) + s * (b.x + u * (c.x - b.x)),
+        (1 - s) * (a.y + u * (d.y - a.y)) + s * (b.y + u * (c.y - b.y)),
+        (1 - s) * (a.z + u * (d.z - a.z)) + s * (b.z + u * (c.z - b.z))
+      );
+    }
+    function redNormal(a, b, c, d, s, u) {
+      const Pu = new THREE.Vector3(
+        (1 - s) * (d.x - a.x) + s * (c.x - b.x),
+        (1 - s) * (d.y - a.y) + s * (c.y - b.y),
+        (1 - s) * (d.z - a.z) + s * (c.z - b.z)
+      );
+      const Ps = new THREE.Vector3().subVectors(redFace(a, b, c, d, Math.min(s + 0.01, 1), u), redFace(a, b, c, d, s, u)).multiplyScalar(100);
+      const n = new THREE.Vector3().crossVectors(Pu, Ps).normalize();
+      return n.y < 0 ? n.negate() : n;
+    }
+
     function addRedLinkFace(byVerts) {
       const p = ([L, id]) => byVerts[L].find(v => v.id === id).p;
       const [a, b, c, d] = RED_LINK.ids.map(p);
+      const { NS, NU } = RED_LINK;
+      const posArr = [], colArr = [], idxArr = [];
+      const PINKF = new THREE.Color(0xff9ec7); // 与 S 正面同色（顶点色、MeshBasic 不受光照，无需亮度补偿）
+      for (let i = 0; i <= NS; i++) {
+        const s = i / NS;
+        for (let j = 0; j <= NU; j++) {
+          const u = j / NU;
+          const v = redFace(a, b, c, d, s, u);
+          posArr.push(v.x, v.y, v.z);
+          colArr.push(PINKF.r, PINKF.g, PINKF.b); // 整面纯粉（原红绿渐变已移除）
+        }
+      }
+      for (let i = 0; i < NS; i++) for (let j = 0; j < NU; j++) {
+        const r0 = i * (NU + 1) + j, r1 = (i + 1) * (NU + 1) + j;
+        idxArr.push(r0, r1, r0 + 1, r0 + 1, r1, r1 + 1);
+      }
       const geo = new THREE.BufferGeometry();
-      geo.setAttribute('position', new THREE.Float32BufferAttribute([
-        a.x, a.y, a.z, b.x, b.y, b.z, d.x, d.y, d.z, // 三角形 1：Y14 → S2 → Y13
-        b.x, b.y, b.z, c.x, c.y, c.z, d.x, d.y, d.z  // 三角形 2：S2 → S48 → Y13
-      ], 3));
-      // 红绿渐变（顶点色，角色固定）：Y14⇢S2 一侧红，Y13⇢S48 一侧绿
-      const RED = new THREE.Color(0xef4444), GREEN = new THREE.Color(0x22c55e);
-      geo.setAttribute('color', new THREE.Float32BufferAttribute([
-        ...RED.toArray(), ...RED.toArray(), ...GREEN.toArray(),   // 三角形 1：Y14红 S2红 Y13绿
-        ...RED.toArray(), ...GREEN.toArray(), ...GREEN.toArray()  // 三角形 2：S2红 S48绿 Y13绿
-      ], 3));
-      geo.computeVertexNormals();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(posArr, 3));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(colArr, 3));
+      geo.setIndex(idxArr);
+      geo.computeVertexNormals(); // 共享顶点 → 相邻面法线平均 → 平滑曲面
       const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({
         color: 0xffffff, vertexColors: true, side: THREE.DoubleSide,
         polygonOffset: true, polygonOffsetFactor: -2
@@ -729,6 +682,78 @@
       RED_LINK.linkGeo = linkGeo;
       window.__redLink = RED_LINK; // 调试用：红色连接面的实时几何
       return mesh;
+    }
+
+    // ---------- 中点标记：A/B/C（三条指定线段的中点，紫色圆贴，始终面向相机） ----------
+    // 端点被拖动后中点自动跟随（重算两端点均值）
+    const MID_DEFS = [
+      ['A', ['Y', 13], ['Y', 14]],
+      ['B', ['S', 2], ['S', 48]],
+      ['C', ['S', 202], ['S', 256]]
+    ];
+    let MID_MARKS = null;
+    function updateMidMarks(byVerts) {
+      if (!MID_MARKS) return;
+      const p = ([L, id]) => byVerts[L].find(v => v.id === id).p;
+      MID_MARKS.children.forEach((m, i) => {
+        const [, id1, id2] = MID_DEFS[i];
+        m.position.copy(p(id1)).add(p(id2)).multiplyScalar(0.5);
+      });
+    }
+    function addMidMarks(byVerts) {
+      const tex = letter => {
+        const s = 96, cv = document.createElement('canvas');
+        cv.width = cv.height = s;
+        const ctx = cv.getContext('2d');
+        ctx.beginPath(); ctx.arc(s / 2, s / 2, 42, 0, Math.PI * 2);
+        ctx.fillStyle = '#a855f7'; ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 50px system-ui, sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(letter, s / 2, s / 2 + 3);
+        const t = new THREE.CanvasTexture(cv);
+        t.colorSpace = THREE.SRGBColorSpace;
+        return t;
+      };
+      MID_MARKS = new THREE.Group();
+      for (const [letter] of MID_DEFS) {
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({
+          map: tex(letter), transparent: true, depthTest: false
+        }));
+        sp.scale.setScalar(0.22);
+        sp.renderOrder = 3;
+        MID_MARKS.add(sp);
+      }
+      scene.add(MID_MARKS);
+      updateMidMarks(byVerts);
+      window.__midMarks = MID_MARKS; // 调试用
+    }
+
+    // ---------- S 面着色：S 的整个正面涂粉色 ----------
+    // 只涂正面（z≈0.4）三角形，背面与侧壁保持蓝色；用顶点色实现（材质改白 + vertexColors），
+    // 拖动顶点后调用本函数按当前几何重算
+    function colorizeSFace(SL, byVerts) {
+      const pos = SL.geo.attributes.position, n = pos.count;
+      let colors = SL.geo.attributes.color;
+      if (!colors) { // 首次：全部顶点填 S 的蓝色
+        const C = new THREE.Color(0x2563eb), arr = new Float32Array(n * 3);
+        for (let i = 0; i < n; i++) { arr[i * 3] = C.r; arr[i * 3 + 1] = C.g; arr[i * 3 + 2] = C.b; }
+        colors = new THREE.BufferAttribute(arr, 3);
+        SL.geo.setAttribute('color', colors);
+      }
+      // 粉色区域多处于上弧的阴影下（实测光照系数≈0.4），顶点色按比例放大补偿亮度
+      const PINK = new THREE.Color(0xff9ec7).multiplyScalar(2.5), BLUE = new THREE.Color(0x2563eb);
+      for (let t = 0; t < n; t += 3) { // 逐三角形：正面（z≈0.4）→ 涂粉，背面/侧壁保持蓝
+        let cz = 0;
+        for (let k = 0; k < 3; k++) cz += pos.getZ(t + k);
+        const C = cz / 3 > 0.35 ? PINK : BLUE;
+        for (let k = 0; k < 3; k++) colors.setXYZ(t + k, C.r, C.g, C.b);
+      }
+      colors.needsUpdate = true;
+      SL.mat.color.set(0xffffff);
+      SL.mat.vertexColors = true;
+      SL.mat.needsUpdate = true;
+      window.__sLetter = SL; // 调试用
     }
 
     // ---------- 生成一个立在地面上的 3D 字母 ----------
@@ -862,11 +887,13 @@
         document.getElementById('optWire').addEventListener('change', e => { L.mat.wireframe = e.target.checked; });
       });
       buildTrack(byLetter); // 赛道：N9 → N5 → N7⇢4 隧道 → Y底部 → Y3⇢4 隧道
-      addRedLinkFace(byVerts); // Y 与 S 之间的红色连接面（Y14⇢S2、Y13⇢S48）
+      addRedLinkFace(byVerts); // Y 与 S 之间的粉色连接面（Y14⇢S2、Y13⇢S48）
       applySavedShape(SL, byVerts); // 恢复上次拖好的形状
-      addSTrack(SL, byVerts);  // 赛道延伸：红色坡道 → S 下弧内缘 → 终点
+      addMidMarks(byVerts);    // 中点标记 A/B/C
+      colorizeSFace(SL, byVerts); // S2⇢S48⇢S202⇢S256 区域涂粉色
       setupDrag(SL, byVerts);  // 顶点拖动（S）
       document.getElementById('optTrack').addEventListener('change', e => { TRACK_GROUP.visible = e.target.checked; });
+      document.getElementById('optMid').addEventListener('change', e => { if (MID_MARKS) MID_MARKS.visible = e.target.checked; });
       document.getElementById('optRotate').addEventListener('change', e => { controls.autoRotate = e.target.checked; });
       document.getElementById('optGround').addEventListener('change', e => {
         ground.visible = e.target.checked;
@@ -874,7 +901,7 @@
       });
       info.textContent = counts.join(' · ') + ` · 默认形状：参考图（勾选「拖动S顶点」可微调；?plan=B~F 切换旧方案）`;
       document.getElementById('route').textContent =
-        '路线：N9 → N5 → N7⇢N4 拱洞 → Y 底 → Y3⇢Y4 底部拱洞 → 红色坡道 → S 下弧内缘 → 终点';
+        '路线：N9 → N5 → N7⇢N4 拱洞 → Y 底 → Y3⇢Y4 底部拱洞（A⇢B、B⇢C 段已移除）';
       window.__nysFaces = byLetter;          // 调试用：各字母面的编号/代表点/法线
       window.__nysVerts = byVerts;           // 调试用：各字母顶点（世界坐标）
       window.__nysView = { camera, controls }; // 调试用：视角
@@ -936,6 +963,8 @@
       SL.edges.geometry.dispose();
       SL.edges.geometry = new THREE.EdgesGeometry(SL.geo, 20);
       RED_LINK.update(byVerts);
+      updateMidMarks(byVerts);
+      colorizeSFace(SL, byVerts);
     }
 
     // 从拖动点沿网格邻接的最短路径距离（Dijkstra）；厚度伙伴零成本同步
@@ -1029,6 +1058,8 @@
         pos.needsUpdate = true;
         SL.geo.computeVertexNormals();
         RED_LINK.update(byVerts);
+        updateMidMarks(byVerts);
+        colorizeSFace(SL, byVerts);
         updateDragInfo(byVerts);
       });
 
@@ -1038,7 +1069,6 @@
         controls.enabled = true;
         SL.edges.geometry.dispose();
         SL.edges.geometry = new THREE.EdgesGeometry(SL.geo, 20); // 重建描边
-        addSTrack(SL, byVerts); // 按新形状重建坡道与 S 段赛道
         saveShape(byVerts); // 自动保存当前形状
       };
       el.addEventListener('pointerup', end);
