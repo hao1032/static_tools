@@ -3,9 +3,11 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#050914" />
-<meta name="description" content="几何矩阵：单文件 3D 几何塔防，浮空战场、四类阵列、自动指挥官与 20 波进攻。" />
+<meta name="theme-color" content="#04070f" />
+<meta name="color-scheme" content="dark" />
+<meta name="description" content="几何矩阵：单文件 3D 几何塔防，浮空晶体战场、四类阵列、二十波进攻、自动指挥官。" />
 <title>几何矩阵 · 3D 塔防</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%2304070f'/%3E%3Cpath d='M8 1l6 4v6l-6 4-6-4V5z' fill='%234de8ff'/%3E%3Cpath d='M8 5l3 2v2l-3 2-3-2V7z' fill='%23a886ff'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/shared/theme.css" />
 <link rel="stylesheet" href="./style.css" />
 <script src="/version-check.js" defer></script>
@@ -27,6 +29,7 @@
         <div class="stat"><span class="ico gold">◆</span><span class="label">能量</span><b id="gold">220</b></div>
         <div class="stat"><span class="ico wave">▥</span><span class="label">波次</span><b id="wave">0/20</b></div>
         <div class="stat"><span class="ico kills">✕</span><span class="label">击破</span><b id="kills">0</b></div>
+        <div class="stat best"><span class="ico best">★</span><span class="label">最佳</span><b id="best">0</b></div>
       </div>
 
       <div class="wave-box">
@@ -39,10 +42,10 @@
 
       <div class="tools">
         <button id="autoBtn" class="chip active" type="button" title="自动指挥官会自行建造与升级">自动指挥</button>
-        <button id="speedBtn" class="chip" type="button" title="切换游戏速度">1×</button>
+        <button id="speedBtn" class="chip" type="button" title="切换游戏速度（Tab）">1×</button>
         <button id="pauseBtn" class="chip" type="button" title="暂停 / 继续（P）">暂停</button>
         <button id="soundBtn" class="chip" type="button" title="音效开关（M）">♪ 开</button>
-        <button id="helpBtn" class="chip" type="button" title="操作说明">?</button>
+        <button id="helpBtn" class="chip" type="button" title="操作说明（H）">?</button>
       </div>
     </div>
 
@@ -67,12 +70,13 @@
     <div class="modal-card intro-card">
       <div class="eyebrow">GEOMETRIC DEFENSE PROTOCOL // 03</div>
       <h2>几何矩阵</h2>
-      <p class="lede">在浮空网格上布置几何阵列，守住能量核心。 AI 指挥官会自动开局，你也可以随时接管。</p>
+      <p class="lede">在浮空晶体战场上布置几何阵列，守住能量核心。 AI 指挥官会自动开局，你也可以随时接管。</p>
       <div class="intro-grid">
-        <div><span>01</span><b>选择阵列</b><small>下方按钮选择类型，点击发光基座建造</small></div>
-        <div><span>02</span><b>升级强化</b><small>点击己方阵列可升级至 3 级或出售</small></div>
+        <div><span>01</span><b>选择阵列</b><small>下方按钮或快捷键 1–4 选择类型，点击发光基座建造</small></div>
+        <div><span>02</span><b>升级强化</b><small>点击己方阵列可升至 3 级，或出售回收能量</small></div>
         <div><span>03</span><b>掌控节奏</b><small>提前召唤波次获得额外能量奖励</small></div>
       </div>
+      <div class="intro-foes" id="introFoes"></div>
       <button id="startBtn" class="primary" type="button">启动防御</button>
       <p class="foot">鼠标拖动旋转视角 · 滚轮缩放 · 触屏拖动旋转 / 双指缩放</p>
     </div>
@@ -83,6 +87,7 @@
       <div class="eyebrow" id="endTag">战报</div>
       <h2 id="endTitle">核心失守</h2>
       <p id="endDesc"></p>
+      <div class="end-stats" id="endStats"></div>
       <button id="restartBtn" class="primary" type="button">重新部署</button>
     </div>
   </div>
@@ -94,9 +99,10 @@
       <ul>
         <li><b>建造：</b>点选下方阵列，再点击场景中的发光六边形基座；也可以点基座后在面板中选择。</li>
         <li><b>升级 / 出售：</b>点击已建造的阵列，面板会显示三级属性与回收价格。</li>
-        <li><b>波次：</b>倒计时结束自动开战；提前召唤可获得额外能量。</li>
-        <li><b>自动指挥：</b>默认开启，AI 会用闲置能量建造与升级；手动操作即自动关闭。</li>
-        <li><b>快捷键：</b>1–4 选阵列，空格召唤，P 暂停，Tab 倍速，M 音效，Esc 关闭面板。</li>
+        <li><b>波次：</b>倒计时结束自动开战；提前召唤可获得额外能量奖励。</li>
+        <li><b>自动指挥：</b>默认开启，AI 会用闲置能量建造与升级；手动建造/升级/出售即自动关闭。</li>
+        <li><b>敌人机制：</b>飞行单位仅空中阵列可击；装甲减免伤害；分裂/治疗/召唤/加速/护盾各有应对。</li>
+        <li><b>快捷键：</b>1–4 选阵列，空格召唤，P 暂停，Tab 倍速，M 音效，H 帮助，Esc 关闭面板。</li>
         <li><b>视角：</b>鼠标拖动旋转，滚轮缩放；触屏拖动旋转，双指缩放。</li>
       </ul>
       <button id="closeHelp" class="primary" type="button">返回战场</button>
