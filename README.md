@@ -73,6 +73,11 @@
     └── index.html          # 单文件：12 地图 · 30 武器 · 15 怪物 · 10 BOSS · Web Audio 音效（可开关）
 └── cinderwatch/            # 游戏：灰烬守望 · Cinderwatch（汉化版，单文件 3D 等距塔防）
     └── index.html          # 来源：https://kevintngo.github.io/cinderwatch；中文界面与统一顶栏适配
+└── geometry-td-3d/         # 游戏：几何矩阵 · 3D 塔防（Three.js 浮空几何战场）
+    ├── index.html          # 统一顶栏 / HUD / 面板
+    ├── style.css           # 霓虹玻璃拟态样式
+    ├── game.js             # 4 阵列 · 6 敌人 · 20 波 · 自动指挥官 · 特效与音效
+    └── three.module.js     # 本地 Three.js r160（从 clsf-viewer 复制，离线可用）
 └── five-digit-count/       # 教育：五位数计数 · 动画讲解
     └── index.html          # 单文件：三种填位顺序对比 / 数字池 / 乘法原理 / 排除法对照 / 自测题
 ├── absolute-chain/         # 教育：绝对值连等式 · 动画讲解
@@ -221,6 +226,7 @@ npx http-server -p 8765
 | 霓虹堡垒 · 超载协议 | <http://localhost:8765/neon-bastion-op/> |
 | 几何防线 GEO DEFENSE | <http://localhost:8765/geo-defense/> |
 | 灰烬守望 · Cinderwatch | <http://localhost:8765/cinderwatch/> |
+| 几何矩阵 · 3D 塔防 | <http://localhost:8765/geometry-td-3d/> |
 | 五位数计数 · 动画讲解 | <http://localhost:8765/five-digit-count/> |
 | 绝对值连等式 · 动画讲解 | <http://localhost:8765/absolute-chain/> |
 | 看错数字的乘法 · 动画讲解 | <http://localhost:8765/misread-multiply/> |
