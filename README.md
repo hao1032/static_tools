@@ -71,6 +71,8 @@
     └── tests/              # node:test 引擎测试 + 自动玩家平衡模拟
 └── geo-defense/            # 工具十二：几何防线 GEO DEFENSE（几何塔防）
     └── index.html          # 单文件：12 地图 · 30 武器 · 15 怪物 · 10 BOSS · Web Audio 音效（可开关）
+└── cinderwatch/            # 游戏：灰烬守望 · Cinderwatch（汉化版，单文件 3D 等距塔防）
+    └── index.html          # 来源：https://kevintngo.github.io/cinderwatch；中文界面与统一顶栏适配
 └── five-digit-count/       # 教育：五位数计数 · 动画讲解
     └── index.html          # 单文件：三种填位顺序对比 / 数字池 / 乘法原理 / 排除法对照 / 自测题
 ├── absolute-chain/         # 教育：绝对值连等式 · 动画讲解
@@ -218,6 +220,7 @@ npx http-server -p 8765
 | 几何塔防 | <http://localhost:8765/geometry-td/> |
 | 霓虹堡垒 · 超载协议 | <http://localhost:8765/neon-bastion-op/> |
 | 几何防线 GEO DEFENSE | <http://localhost:8765/geo-defense/> |
+| 灰烬守望 · Cinderwatch | <http://localhost:8765/cinderwatch/> |
 | 五位数计数 · 动画讲解 | <http://localhost:8765/five-digit-count/> |
 | 绝对值连等式 · 动画讲解 | <http://localhost:8765/absolute-chain/> |
 | 看错数字的乘法 · 动画讲解 | <http://localhost:8765/misread-multiply/> |
