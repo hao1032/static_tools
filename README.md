@@ -73,10 +73,10 @@
     └── index.html          # 单文件：12 地图 · 30 武器 · 15 怪物 · 10 BOSS · Web Audio 音效（可开关）
 └── cinderwatch/            # 游戏：灰烬守望 · Cinderwatch（汉化版，单文件 3D 等距塔防）
     └── index.html          # 来源：https://kevintngo.github.io/cinderwatch；中文界面与统一顶栏适配
-└── geometry-td-3d/         # 游戏：几何矩阵 · 3D 塔防（Three.js 浮空几何战场）
-    ├── index.html          # 统一顶栏 / HUD / 面板
-    ├── style.css           # 霓虹玻璃拟态样式
-    ├── game.js             # 4 阵列 · 6 敌人 · 20 波 · 自动指挥官 · 特效与音效
+└── geometry-td-3d/         # 游戏：几何矩阵 · 3D 塔防（抽象霓虹几何：多面体阵列 / 发光晶体构造体 / 浮空六边形晶格）
+    ├── index.html          # 统一顶栏 / 中文 HUD / 波次面板 / 基座面板 / 开始·结算·帮助模态
+    ├── style.css           # 霓虹玻璃拟态 HUD 样式（舞台高度扣除顶栏）
+    ├── game.js             # ES 模块：5 类阵列 ×3 级、18 种敌人（含 4 Boss）、5 战场、20 波、AI 指挥官、粒子/碎片/冲击环/电弧、Web Audio
     └── three.module.js     # 本地 Three.js r160（从 clsf-viewer 复制，离线可用）
 └── five-digit-count/       # 教育：五位数计数 · 动画讲解
     └── index.html          # 单文件：三种填位顺序对比 / 数字池 / 乘法原理 / 排除法对照 / 自测题

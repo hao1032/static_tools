@@ -2,12 +2,12 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#04070f" />
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#03070f" />
 <meta name="color-scheme" content="dark" />
-<meta name="description" content="几何矩阵：单文件 3D 几何塔防，浮空晶体战场、四类阵列、二十波进攻、自动指挥官。" />
+<meta name="description" content="几何矩阵：抽象霓虹几何风格的 3D 塔防。在浮空六边形晶格上部署多面体阵列，拦截沿能量沟槽涌向核心的几何构造体。" />
 <title>几何矩阵 · 3D 塔防</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%2304070f'/%3E%3Cpath d='M8 1l6 4v6l-6 4-6-4V5z' fill='%234de8ff'/%3E%3Cpath d='M8 5l3 2v2l-3 2-3-2V7z' fill='%23a886ff'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%2303070f'/%3E%3Cpath d='M8 1l6 4v6l-6 4-6-4V5z' fill='%231fe3ff'/%3E%3Cpath d='M8 5l3 2v2l-3 2-3-2V7z' fill='%23ff4fd8'/%3E%3C/svg%3E" />
 <link rel="stylesheet" href="/shared/theme.css" />
 <link rel="stylesheet" href="./style.css" />
 <script src="/version-check.js" defer></script>
@@ -20,92 +20,128 @@
 </header>
 
 <main id="stage">
-  <div id="viewport"></div>
+  <canvas id="gl"></canvas>
 
   <div id="hud">
+    <!-- 顶部战况 -->
     <div class="hud-top">
       <div class="stats" aria-label="战况">
-        <div class="stat"><span class="ico lives">◈</span><span class="label">核心</span><b id="lives">20</b></div>
-        <div class="stat"><span class="ico gold">◆</span><span class="label">能量</span><b id="gold">220</b></div>
-        <div class="stat"><span class="ico wave">▥</span><span class="label">波次</span><b id="wave">0/20</b></div>
-        <div class="stat"><span class="ico kills">✕</span><span class="label">击破</span><b id="kills">0</b></div>
-        <div class="stat best"><span class="ico best">★</span><span class="label">最佳</span><b id="best">0</b></div>
+        <div class="stat"><i class="ico core"></i><span class="label">核心</span><b id="stCore">20</b></div>
+        <div class="stat"><i class="ico energy"></i><span class="label">能量</span><b id="stEnergy">0</b></div>
+        <div class="stat"><span class="label">波次</span><b id="stWave">0/20</b></div>
+        <div class="stat"><span class="label">击破</span><b id="stKills">0</b></div>
+        <div class="stat best"><span class="label">最佳</span><b id="stBest">—</b></div>
       </div>
 
-      <div class="wave-box">
-        <button id="callBtn" class="call-btn" type="button">
-          <span id="callTitle">准备部署</span>
-          <small id="callSub">点击召唤第一波</small>
-        </button>
-        <div class="wave-track"><i id="waveFill"></i></div>
-      </div>
+      <button id="callBtn" class="call-btn" type="button" title="提前召唤下一波（空格）">
+        <b id="callTitle">召唤第一波</b>
+        <small id="callSub">倒计时 25 秒</small>
+      </button>
 
       <div class="tools">
-        <button id="autoBtn" class="chip active" type="button" title="自动指挥官会自行建造与升级">自动指挥</button>
-        <button id="speedBtn" class="chip" type="button" title="切换游戏速度（Tab）">1×</button>
+        <button id="autoBtn" class="chip on" type="button" title="AI 指挥官自动建造 / 升级；任何手动操作即接管">AI 指挥：开</button>
+        <button id="speedBtn" class="chip" type="button" title="切换倍速（Tab）">×1</button>
         <button id="pauseBtn" class="chip" type="button" title="暂停 / 继续（P）">暂停</button>
-        <button id="soundBtn" class="chip" type="button" title="音效开关（M）">♪ 开</button>
-        <button id="helpBtn" class="chip" type="button" title="操作说明（H）">?</button>
+        <button id="soundBtn" class="chip" type="button" title="音效开关（M）">♪ 音效</button>
+        <button id="helpBtn" class="chip" type="button" title="帮助">?</button>
       </div>
     </div>
 
-    <div id="banner" class="banner"></div>
-    <div id="tip" class="tip"></div>
+    <!-- 波次面板 -->
+    <aside class="wave-box" id="waveBox">
+      <div class="wave-head"><span id="waveLabel">下一波 · 第 1 波</span><em id="waveCount">25 s</em></div>
+      <div class="wave-list" id="waveList"></div>
+      <div class="wave-progress"><i id="waveFill"></i></div>
+    </aside>
+
+    <!-- 敌人图鉴提示 -->
+    <div id="tip" class="tip hidden"></div>
+
+    <!-- 飘字 -->
+    <div id="floats"></div>
 
     <div class="hud-bottom">
-      <div class="build-bar" id="buildBar" aria-label="防御阵列"></div>
-      <div class="sel-panel hidden" id="selPanel">
-        <div class="sel-head">
-          <b id="selTitle">阵列详情</b>
-          <button id="closeSel" class="icon-btn" type="button" aria-label="关闭">×</button>
-        </div>
-        <p id="selDesc"></p>
-        <div id="selStats" class="sel-stats"></div>
-        <div id="selActions" class="sel-actions"></div>
-      </div>
+      <!-- 建造栏 -->
+      <div class="build-bar" id="buildBar" aria-label="阵列选择"></div>
+
+      <!-- 基座面板 -->
+      <section class="panel hidden" id="padPanel" aria-live="polite">
+        <header class="panel-head">
+          <span class="dot" id="padDot"></span>
+          <b id="padTitle">基座</b>
+          <span class="tag" id="padTag"></span>
+          <button id="padClose" class="icon-btn" type="button" title="关闭（Esc）">×</button>
+        </header>
+        <div class="panel-body" id="padBody"></div>
+        <footer class="panel-foot" id="padFoot"></footer>
+      </section>
     </div>
+
+    <div class="hint" id="hint">拖动旋转 · 滚轮缩放 · 点击发光基座部署阵列</div>
+    <div class="hurt" id="hurt"></div>
   </div>
 
+  <!-- 开始 / 选战场 -->
   <div class="modal" id="intro">
     <div class="modal-card intro-card">
-      <div class="eyebrow">GEOMETRIC DEFENSE PROTOCOL // 03</div>
+      <div class="eyebrow">POLYHEDRON DEFENSE // 抽象霓虹几何</div>
       <h2>几何矩阵</h2>
-      <p class="lede">在浮空晶体战场上布置几何阵列，守住能量核心。 AI 指挥官会自动开局，你也可以随时接管。</p>
-      <div class="intro-grid">
-        <div><span>01</span><b>选择阵列</b><small>下方按钮或快捷键 1–4 选择类型，点击发光基座建造</small></div>
-        <div><span>02</span><b>升级强化</b><small>点击己方阵列可升至 3 级，或出售回收能量</small></div>
-        <div><span>03</span><b>掌控节奏</b><small>提前召唤波次获得额外能量奖励</small></div>
+      <p class="lede">在浮空的六边形晶格上部署多面体阵列，拦截沿能量沟槽涌向核心的几何构造体。AI 指挥官会替你布防，任何手动操作即刻接管指挥权。</p>
+      <div class="field-grid" id="fieldGrid"></div>
+      <div class="intro-cols">
+        <div><span>01</span><b>五类阵列 · 各三级</b><small>速射 / 范围爆炸 / 连锁减速 / 光环增益 / 持续激光，机制互补</small></div>
+        <div><span>02</span><b>二十波 · 四大 Boss</b><small>飞行、装甲、护盾、分裂、自愈、召唤、相位、脉冲……每种都有弱点</small></div>
+        <div><span>03</span><b>能量经济</b><small>击杀 + 波次结算 + 提前召唤奖励；出售回收 60%，在铺塔与升级之间权衡</small></div>
       </div>
-      <div class="intro-foes" id="introFoes"></div>
-      <button id="startBtn" class="primary" type="button">启动防御</button>
-      <p class="foot">鼠标拖动旋转视角 · 滚轮缩放 · 触屏拖动旋转 / 双指缩放</p>
+      <div class="intro-actions">
+        <button id="startBtn" class="primary" type="button">开始防御</button>
+        <button id="introHelpBtn" class="ghost" type="button">玩法说明</button>
+      </div>
+      <p class="foot">鼠标拖动旋转 · 滚轮缩放 · 触屏拖动 / 双指缩放 · 快捷键 1–5 选阵列 · 空格催战</p>
     </div>
   </div>
 
+  <!-- 结算 -->
   <div class="modal hidden" id="endModal">
     <div class="modal-card">
       <div class="eyebrow" id="endTag">战报</div>
-      <h2 id="endTitle">核心失守</h2>
+      <h2 id="endTitle">核心被瓦解</h2>
       <p id="endDesc"></p>
       <div class="end-stats" id="endStats"></div>
-      <button id="restartBtn" class="primary" type="button">重新部署</button>
+      <div class="intro-actions">
+        <button id="restartBtn" class="primary" type="button">再来一局</button>
+        <button id="fieldBtn" class="ghost" type="button">更换战场</button>
+      </div>
     </div>
   </div>
 
+  <!-- 帮助 -->
   <div class="modal hidden" id="helpModal">
     <div class="modal-card help-card">
-      <div class="eyebrow">操作手册</div>
-      <h2>指挥官指南</h2>
-      <ul>
-        <li><b>建造：</b>点选下方阵列，再点击场景中的发光六边形基座；也可以点基座后在面板中选择。</li>
-        <li><b>升级 / 出售：</b>点击已建造的阵列，面板会显示三级属性与回收价格。</li>
-        <li><b>波次：</b>倒计时结束自动开战；提前召唤可获得额外能量奖励。</li>
-        <li><b>自动指挥：</b>默认开启，AI 会用闲置能量建造与升级；手动建造/升级/出售即自动关闭。</li>
-        <li><b>敌人机制：</b>飞行单位仅空中阵列可击；装甲减免伤害；分裂/治疗/召唤/加速/护盾各有应对。</li>
-        <li><b>快捷键：</b>1–4 选阵列，空格召唤，P 暂停，Tab 倍速，M 音效，H 帮助，Esc 关闭面板。</li>
-        <li><b>视角：</b>鼠标拖动旋转，滚轮缩放；触屏拖动旋转，双指缩放。</li>
-      </ul>
-      <button id="closeHelp" class="primary" type="button">返回战场</button>
+      <div class="eyebrow">指挥官手册</div>
+      <h2>如何守住矩阵</h2>
+      <div class="help-grid">
+        <div>
+          <h3>操作</h3>
+          <ul>
+            <li><b>视角：</b>鼠标拖动旋转，滚轮缩放；触屏单指拖动，双指缩放。</li>
+            <li><b>部署：</b>点击发光基座弹出面板，选择阵列建造；或按 1–5 / 点击底栏选型后直接点基座。</li>
+            <li><b>升级 / 出售：</b>点击己方阵列，面板显示当前属性、下一级预览与回收价（投入的 60%）。</li>
+            <li><b>快捷键：</b>1–5 选阵列，空格 催战，P 暂停，Tab 倍速，M 音效，Esc 关闭面板。</li>
+          </ul>
+        </div>
+        <div>
+          <h3>阵列</h3>
+          <ul id="helpTowers"></ul>
+        </div>
+        <div>
+          <h3>敌人机制</h3>
+          <ul id="helpEnemies"></ul>
+        </div>
+      </div>
+      <div class="intro-actions">
+        <button id="closeHelp" class="primary" type="button">返回战场</button>
+      </div>
     </div>
   </div>
 </main>
