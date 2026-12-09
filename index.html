@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="referrer" content="no-referrer" />
-  <title>Static Tools</title>
+  <title>宝贝实验室</title>
   <link rel="stylesheet" href="/shared/theme.css" />
   <style>
     .wrap { max-width: 980px; margin: 0 auto; padding: 32px 24px 80px; }
@@ -87,19 +87,17 @@
   <script src="/version-check.js" defer></script>
 </head>
 <body>
-  <header class="site-topbar">
-    <a class="brand" href="/">Static Tools</a>
-    <nav class="tabs" role="tablist" aria-label="分类切换">
+    <nav class="tabs" id="homeTabs" role="tablist" aria-label="分类切换">
       <button class="tab active" data-cat="tool" role="tab" aria-selected="true">工具 <span class="cnt">7</span></button>
       <button class="tab" data-cat="game" role="tab" aria-selected="false">游戏 <span class="cnt">10</span></button>
       <button class="tab" data-cat="edu" role="tab" aria-selected="false">教育 <span class="cnt">6</span></button>
     </nav>
-  </header>
+  <script src="/shared/layout.js" data-slot="homeTabs" data-brand-href="/" data-home></script>
 
   <main class="wrap">
     <section class="head">
-      <h1>Static Tools</h1>
-      <p class="sub">实用小工具 · 小游戏 · 学习助手，全部纯静态、免费、双击即用。</p>
+      <h1>实用工具 · 小游戏 · 学习助手</h1>
+      <p class="sub">全部纯静态、免费、双击即用。</p>
     </section>
     <section class="grid" id="grid">
       <!-- 工具 -->

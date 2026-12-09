@@ -78,7 +78,7 @@ a { color: var(--accent); }
    3. 统一顶栏 .site-topbar（浅色变体，默认）
    结构：
    <header class="site-topbar">
-     <a class="brand" href="/">← Static Tools</a>
+     <a class="brand" href="/">← 宝贝实验室</a>
      <span class="cat">工具</span>
    </header>
    --------------------------------------------------------- */

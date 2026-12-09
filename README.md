@@ -115,17 +115,30 @@
   - `.on-paper` 浅纸色（植物保卫战等卡通风页面）
 - **通用组件类**（可选，可覆盖）：`.t-card` / `.t-btn`（primary / ghost）/ `.t-pill` / `.t-page-head`。
 
-### 顶栏结构
+### 顶栏结构（共享布局）
 
-所有子页面顶栏结构固定（首页例外，顶栏右侧是分类标签页）：
+顶栏**不要**在页面里手写 HTML，统一由 `shared/layout.js` 渲染。在 `<body>` 开头放一行：
 
 ```html
-<header class="site-topbar">          <!-- 深色游戏页加 on-dark，卡通页加 on-paper -->
-  <a class="brand" href="../"><span class="arrow">←</span> Static Tools</a>
-  <h1 class="title">页面标题</h1>       <!-- 可选，自动占满中间空间 -->
-  <span class="cat">工具 / 游戏 / 教育</span>  <!-- 分类徽章，≤560px 自动隐藏 -->
-</header>
+<script src="/shared/layout.js"
+        data-title="页面标题"
+        data-cat="工具 / 游戏 / 教育"
+        data-variant="on-dark"></script>
 ```
+
+| 参数 | 说明 |
+|---|---|
+| `data-title` | 顶栏标题，省略则不渲染 `.title` |
+| `data-cat` | 分类徽章文字，≤560px 自动隐藏 |
+| `data-variant` | `on-dark`（深色游戏页）/ `on-paper`（卡通页），省略为默认浅色 |
+| `data-hint` | 可选的顶栏提示文字 |
+| `data-brand-href` | 品牌返回链接，默认 `../`；首页传 `/` |
+| `data-home` | 首页专用：品牌不带返回箭头 |
+| `data-slot` | 把页面内一个元素移入顶栏（见下） |
+
+**品牌名只在 `shared/layout.js` 里定义一次**，改名时无需逐页修改。
+
+页面若有需要放进顶栏的自定义控件（撤销按钮、首页分类 tabs 等），给控件加 `id`，**放在脚本之前**，再用 `data-slot="控件id"` 指定，脚本会把它移入顶栏（位于分类徽章之前）。
 
 页面主标题放顶栏 `.title` 后，正文里不要再重复一个同级的 `<h1>`（可以有更小级的区块标题）。
 
@@ -134,7 +147,7 @@
 **浅色工具 / 教育页（3 步）：**
 
 1. `<head>` 里按上面的顺序引入 `shared/theme.css`，**不要**在页面里重新定义 `--bg / --accent` 等标准 token；页面专有色（如状态色、diff 色）单独放 `:root`。
-2. 按上面的结构插入统一顶栏。
+2. 在 `<body>` 开头按上面的参数插入 `shared/layout.js` 脚本（不要手写顶栏 HTML）。
 3. `</head>` 前加 `<script src="/version-check.js" defer></script>`（作用见「部署与缓存」）。
 
 **全屏游戏页（额外注意布局补偿）：**

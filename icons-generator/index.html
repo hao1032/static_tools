@@ -9,15 +9,11 @@
   <script src="/version-check.js" defer></script>
 </head>
 <body>
-  <header class="site-topbar">
-    <a class="brand" href="../"><span class="arrow">←</span> Static Tools</a>
-    <h1 class="title">ICO 文字图标生成器</h1>
-    <div class="history-actions" role="group" aria-label="编辑历史">
+    <div class="history-actions" id="historyActions" role="group" aria-label="编辑历史">
       <button id="undo" class="btn" type="button" title="撤销（Ctrl/Cmd+Z）" aria-keyshortcuts="Control+Z Meta+Z" disabled>↶ 撤销</button>
       <button id="redo" class="btn" type="button" title="重做（Ctrl+Y 或 Ctrl/Cmd+Shift+Z）" aria-keyshortcuts="Control+Y Control+Shift+Z Meta+Shift+Z" disabled>↷ 重做</button>
     </div>
-    <span class="cat">工具</span>
-  </header>
+  <script src="/shared/layout.js" data-slot="historyActions" data-title="ICO 文字图标生成器" data-cat="工具"></script>
 
   <main class="layout">
     <!-- 左侧：控制面板 -->
