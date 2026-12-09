@@ -304,9 +304,17 @@
           history.replaceState(null, '', '#' + cat);
         });
       });
-      var h = (location.hash || '').replace('#', '');
-      var valid = tabs.some(function (b) { return b.getAttribute('data-cat') === h; });
-      show(valid ? h : 'tool');
+      function syncFromHash() {
+        var h = (location.hash || '').replace('#', '');
+        var valid = tabs.some(function (b) { return b.getAttribute('data-cat') === h; });
+        show(valid ? h : 'tool');
+      }
+      // 子页面点品牌会带分类 hash 回来；再点品牌清掉 hash，这里负责切回默认分类并回到顶部。
+      window.addEventListener('hashchange', function () {
+        syncFromHash();
+        window.scrollTo(0, 0);
+      });
+      syncFromHash();
     })();
   </script>
 </body>
