@@ -76,13 +76,16 @@ a { color: var(--accent); }
 
 /* ---------------------------------------------------------
    3. 统一顶栏 .site-topbar（浅色变体，默认）
-   结构：
+   由 shared/layout.js 渲染，结构：
    <header class="site-topbar">
-     <a class="brand" href="/">← 宝贝实验室</a>
+     <a class="brand" href="/"><span class="brand-mark">✦</span><span class="brand-name">宝贝实验室</span></a>
+     <h1 class="title">页面标题</h1>
      <span class="cat">工具</span>
    </header>
+   主题色用 --nav-accent：变体各给默认值，页面可用 data-color 覆盖。
    --------------------------------------------------------- */
 .site-topbar {
+  --nav-accent: var(--accent);
   position: sticky;
   top: 0;
   z-index: 999;
@@ -102,28 +105,43 @@ a { color: var(--accent); }
 .site-topbar .brand {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   font-size: 15px;
   font-weight: 700;
-  color: var(--accent);
+  color: var(--nav-accent);
   text-decoration: none;
-  transition: color .15s ease, transform .15s ease;
+  transition: opacity .15s ease;
 }
 
-.site-topbar .brand:hover {
-  color: var(--accent-strong);
-  transform: translateX(-2px);
+.site-topbar .brand:hover { opacity: .78; }
+
+/* 品牌标识：圆角方块 + 符号，避免生硬的“← 文字” */
+.site-topbar .brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  color: #fff;
+  background: var(--nav-accent);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .15);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--nav-accent) 35%, transparent);
 }
 
-.site-topbar .brand .arrow { font-size: 16px; font-weight: 400; }
+.site-topbar .brand-name { white-space: nowrap; }
 
 .site-topbar .cat {
   font-size: var(--fs-small);
   font-weight: 600;
-  color: var(--muted);
+  color: var(--nav-accent);
   padding: 4px 12px;
   border-radius: var(--radius-pill);
   background: var(--accent-soft);
+  background: color-mix(in srgb, var(--nav-accent) 12%, transparent);
   white-space: nowrap;
 }
 
@@ -149,14 +167,15 @@ a { color: var(--accent); }
 
 /* 深色变体：游戏页（霓虹 / 科技 / 街机等深色主题）加 .on-dark */
 .site-topbar.on-dark {
+  --nav-accent: #38bdf8;
   background: rgba(10, 14, 23, .75);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   border-bottom-color: rgba(255, 255, 255, .08);
 }
 
-.site-topbar.on-dark .brand { color: #e5e7eb; }
-.site-topbar.on-dark .brand:hover {
+.site-topbar.on-dark .brand-name { color: #e5e7eb; }
+.site-topbar.on-dark .brand:hover .brand-name {
   color: #ffffff;
   text-shadow: 0 0 12px currentColor;
 }
@@ -170,11 +189,11 @@ a { color: var(--accent); }
 
 /* 浅纸色变体：卡通风游戏页（如植物保卫战）加 .on-paper */
 .site-topbar.on-paper {
+  --nav-accent: #3f9c52;
   background: rgba(244, 236, 216, .9);
   border-bottom-color: rgba(31, 41, 55, .12);
 }
-.site-topbar.on-paper .brand { color: #2f6d3a; }
-.site-topbar.on-paper .brand:hover { color: #245429; }
+.site-topbar.on-paper .brand-name { color: #2f6d3a; }
 .site-topbar.on-paper .cat { color: #6b5b3e; background: rgba(31, 41, 55, .06); }
 
 /* ---------------------------------------------------------

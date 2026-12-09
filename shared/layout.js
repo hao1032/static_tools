@@ -7,11 +7,13 @@
  *           data-title="页面标题"
  *           data-cat="工具 / 游戏 / 教育"
  *           data-variant="on-dark | on-paper"
+ *           data-color="#0ea5e9"
  *           data-hint="可选的顶栏提示文字"
  *           data-brand-href="../"
  *           data-home></script>
  *
- * - data-title / data-cat / data-hint / data-variant 均可省略。
+ * - data-title / data-cat / data-hint / data-variant / data-color 均可省略。
+ * - data-color 设置顶栏主题色（logo、品牌名、徽章），不传则按变体取默认色。
  * - data-brand-href 默认 "../"；首页传 "/"。
  * - 页面若有需要放进顶栏的自定义控件（撤销按钮、分类 tabs 等），
  *   给控件加 id，并放在脚本之前，再用 data-slot="控件id" 指定，
@@ -28,11 +30,12 @@
   var data = script.dataset;
   var header = document.createElement('header');
   header.className = 'site-topbar' + (data.variant ? ' ' + data.variant : '');
+  if (data.color) header.style.setProperty('--nav-accent', data.color);
 
   var brand = document.createElement('a');
   brand.className = 'brand';
   brand.href = data.brandHref || '../';
-  brand.innerHTML = script.hasAttribute('data-home') ? '宝贝实验室' : '<span class="arrow">←</span> 宝贝实验室';
+  brand.innerHTML = '<span class="brand-mark" aria-hidden="true">✦</span><span class="brand-name">宝贝实验室</span>';
   header.appendChild(brand);
 
   if (data.title) {
