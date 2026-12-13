@@ -35,174 +35,241 @@
     button.blur();
   };
 
-  let blocks, piece, offset, target, phase, age, demo, step, elapsed, rings, chain;
-  let breaking, split, terminal, pointer, ready;
+  let level, config, blocks, piece, next, draw, swapped, score, bonusTime;
+  let offset, target, phase, age, demo, rings, chain, breaking, split, terminal, pointer, ready;
   const keys=[...document.querySelectorAll('footer button')];
-  const stats=$('#stats span');
-  const times=[.70,4.95,8.86,11.84,13.48,17.95,20.94];
   const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
+  const best=Tower.levels.map((_,i)=>{
+    try { return Number(localStorage.getItem('gold-tower.best.'+i))||0; }
+    catch { return 0; }
+  });
+
   function state(name) {
     phase=name;
     age=0;
-    keys.forEach(button=>button.disabled=name!=='fall');
+    keys.forEach(button=>button.disabled=name!=='fall' || (swapped && button.id==='swap'));
     $('footer').hidden=demo;
-    $('#stats').hidden=demo;
-    stats.textContent=rings+' / '+Tower.depth;
+    $('#level').textContent=demo?'演示':'第 '+(level+1)+' 关 · '+config.name;
+    $('#rings').textContent=rings+' / '+config.depth;
+    $('#meter i').style.width=100*rings/config.depth+'%';
+    $('#points span').textContent=score;
   }
-  function reset(auto) {
+  function reset(auto,index=level) {
+    level=index;
+    config=Tower.levels[level];
     demo=auto;
     ready=!auto;
-    elapsed=step=rings=chain=0;
+    score=rings=chain=bonusTime=0;
+    $('#bonus').hidden=true;
     terminal=false;
     pointer=piece=null;
-    blocks=Tower.build();
-    offset=target=9.2;
+    blocks=Tower.build(level);
+    draw=Tower.createBag(level);
+    next=draw();
+    offset=target=8.3;
     view.reset();
-    if(auto) {
-      // The clip opens on the last instant of an earlier collapse.
-      for (const b of blocks) if (b.y<5) b.drawY=b.y-2;
-      for(let x=-30;x<30;x++) view.explode(x,5);
-      state('intro');
-    } else spawn();
+    spawn();
   }
-  function spawn() {
-    if(step===Tower.opening.length && demo) {
-      state('end');
-      return;
+  function preview() {
+    const grid=$('#preview');
+    grid.replaceChildren();
+    for(const cell of next) {
+      const tile=document.createElement('i');
+      tile.style.gridArea=(cell.y+1)+' / '+(cell.x+1);
+      grid.append(tile);
     }
-    const start=Tower.opening[step];
-    const [x,pattern,path,delay]=start || [0, Tower.nextPattern(blocks,rings)];
-    const cells=Tower.shape(pattern);
+  }
+  function spawn(exchange=false) {
+    swapped=exchange;
+    let cells=next;
+    next=exchange?piece.cells:draw(config.depth-rings);
+    const plan=demo?Tower.planMove(blocks,cells,next,config.depth):null;
+    if(plan?.swap) {
+      swapped=true;
+      next=cells;
+    }
+    if(plan) cells=plan.cells;
     const height=Math.max(...cells.map(c=>c.y))+1;
-    const y=Math.min(offset-12.9, Math.min(...blocks.map(b=>b.y))-height-.4);
-    piece={x, drawX:x, cells, y, path, delay, contact:0};
-    piece.limit=Tower.landing(blocks,cells,x,y);
+    const x=-Math.ceil(Math.max(...cells.map(c=>c.x))/2);
+    const y=Math.min(offset-12.7, Math.min(...blocks.map(b=>b.y))-height-.35);
+    piece={x,drawX:x,cells,y,plan,contact:0};
+    piece.limit=Tower.landing(blocks,cells,x,y,config.depth);
+    preview();
     state('fall');
   }
   function move(dx,rotate=false) {
     const p=piece;
     const cells=rotate?Tower.rotate(p.cells):p.cells;
-    const limit=Tower.landing(blocks,cells,p.x+dx,Math.floor(p.y));
-    if (limit<p.y) return false;
-    p.x+=dx;
-    p.cells=cells;
-    p.limit=limit;
-    if(!demo) tone(rotate?570:390,.06,.04);
-    return true;
+    for(const kick of rotate?[0,-1,1,-2,2,-3,3]:[0]) {
+      const x=p.x+dx+kick;
+      const limit=Tower.landing(blocks,cells,x,Math.floor(p.y),config.depth);
+      if(limit<p.y) continue;
+      p.x=x;
+      p.cells=cells;
+      p.limit=limit;
+      if(!demo) tone(rotate?570:390,.06,.04);
+      return;
+    }
   }
   function settle() {
     const p=piece;
     blocks.push(...p.cells.map(c=>({x:c.x+p.x,y:c.y+p.limit})));
     piece=null;
-    step++;
+    pointer=null;
     chain=0;
     tone(170,.13,.17,'triangle');
     check();
   }
   function check() {
     breaking=Tower.full(blocks);
-    if (breaking.length) {
+    if(breaking.length) {
       split=blocks.filter(b=>breaking.includes(b.y));
       chain++;
       rings+=breaking.length;
+      const points=50*breaking.length*(breaking.length+1)*chain;
+      score+=points;
+      if(!demo && score>best[level]) {
+        best[level]=score;
+        try { localStorage.setItem('gold-tower.best.'+level,score); } catch {}
+      }
+      $('#bonus').hidden=demo;
+      $('#bonus').textContent=(chain>1?chain+' 连消 · ':'')+breaking.length+' 圈  +'+points;
+      bonusTime=1;
       state('break');
       tone(550+chain*120,.34,.1);
       return;
     }
-    if(rings===Tower.depth) return finish('金塔通关');
-    const rim=Math.min(...blocks.filter(b=>b.x===-30).map(b=>b.y));
-    if (blocks.some(b=>b.y<rim-3)) return finish('塔顶已满');
+    if(rings===config.depth) return finish('金塔通关');
+    const highest=Math.min(...blocks.map(b=>b.y));
+    if(highest<rings-config.margin) return finish('塔顶已满');
+    target=8.3+rings-Math.max(Math.min(4,rings*.24),rings-highest);
     state('wait');
   }
   function frame(dt) {
-    elapsed+=dt;
     age+=dt;
-    offset+=(target-offset)*(1-Math.exp(-dt*5));
-    if(phase==='intro') {
-      const rise=2*(1-Math.min(1,age/.34)**2);
-      for(const b of blocks) if(b.y<5) b.drawY=b.y-rise;
-      if(age>=times[0]) spawn();
-    } else if(phase==='wait') {
-      if(demo ? elapsed>=(times[step]||0) : age>.16) spawn();
+    if(bonusTime>0 && (bonusTime-=dt)<=0) $('#bonus').hidden=true;
+    offset+=(target-offset)*(1-Math.exp(-dt*10));
+    if(phase==='wait') {
+      if(age>.18 && Math.abs(target-offset)<.4) spawn();
     } else if(phase==='end') {
-      if(elapsed>25.24) reset(true);
+      if(age>1.4) reset(true);
     } else if(phase==='fall') {
       const p=piece;
       if(demo) {
-        const i=Math.floor(age/p.delay*(p.path.length+1));
-        if(i>0) p.x=p.path[Math.min(i,p.path.length)-1];
-        p.limit=Tower.landing(blocks,p.cells,p.x,Math.floor(p.y));
-        if(age>=p.delay) state('fast');
+        if(age>.42 && p.x!==p.plan.x) move(p.plan.x-p.x);
+        if(age>1.15) state('fast');
       } else if(!ready) {
-        p.y=Math.min(p.limit,p.y+dt*(1.45+rings*.018));
+        p.y=Math.min(p.limit,p.y+dt*config.speed*(1+.18*rings/config.depth));
         if(p.y===p.limit) p.contact+=dt;
         else p.contact=0;
-        if(p.contact>.36) settle();
+        if(p.contact>.38) settle();
       }
     } else if(phase==='fast') {
-      piece.y=Math.min(piece.limit,piece.y+dt*(demo?68:52));
+      piece.y=Math.min(piece.limit,piece.y+dt*52);
       if(piece.y>=piece.limit) settle();
     } else if(phase==='break') {
       let sound=false;
       for(const b of split) {
-        if(!b.burst && Math.abs(b.x)<=age*44) {
+        if(!b.burst && Math.abs(b.x)<=age*(demo?46:88)) {
           b.burst=true;
           view.explode(b.x,b.y);
           sound=true;
         }
       }
       if(sound) tone(300+Math.random()*1600,.085,.035,'triangle');
-      if(age>.89) {
-        blocks=Tower.collapse(blocks,breaking);
+      if(age>(demo ? .78 : .4)) {
+        blocks=Tower.collapse(blocks,breaking,config.depth);
         for(const b of blocks) b.drawY=b.from;
-        target=9.2+rings-Math.min(5.4,rings*.32);
+        target=8.3+rings-Math.min(4,rings*.24);
         state('slide');
       }
     } else if(phase==='slide') {
-      const k=Math.min(1,age/.25)**2;
+      const k=Math.min(1,age/.27)**2;
       for(const b of blocks) b.drawY=b.from+(b.y-b.from)*k;
       if(k===1) check();
     }
     if(piece) piece.drawX+=(piece.x-piece.drawX)*(1-Math.exp(-dt*25));
   }
-  function pause() {
+  function pause(choose=false) {
     pointer=null;
-    $('#title').textContent=terminal || '黄金消消塔';
-    $('#progress').textContent='已消除 '+rings+' / '+Tower.depth+' 圈';
+    $('#title').textContent=choose?'选择关卡':terminal || '黄金消消塔';
+    $('#progress').textContent=choose?'第 '+(level+1)+' 关 · '+config.name:
+      rings+' / '+config.depth+' 圈　得分 '+score+'　最佳 '+best[level];
     $('#resume').hidden=!!terminal;
+    $('#advance').hidden=!terminal || rings!==config.depth || level===Tower.levels.length-1;
     $('#resume span').textContent=demo?'开始游戏':'继续游戏';
-    dialog.showModal();
+    $('#list').hidden=$('#back').hidden=!choose;
+    $('#options').hidden=choose;
+    if(choose) {
+      $('#list').replaceChildren();
+      Tower.levels.forEach((l,i)=>{
+        const b=document.createElement('button');
+        b.setAttribute('aria-current',String(i===level));
+        b.textContent=(i+1)+'　'+l.name+' · '+l.depth+' 圈';
+        const high=document.createElement('small');
+        high.textContent='最佳 '+best[i];
+        const icon=document.createElement('img');
+        icon.src='vendor/chevron-right.svg';
+        icon.alt='';
+        b.append(high,icon);
+        b.onclick=()=>{reset(false,i);dialog.close();};
+        $('#list').append(b);
+      });
+    }
+    if(!dialog.open) dialog.showModal();
   }
   function finish(title) {
+    if(demo) return state('end');
     terminal=title;
     pause();
   }
   function takeOver() {
     if(!demo) return;
+    if(phase==='end') return reset(false);
     demo=false;
-    $('footer').hidden=false;
-    $('#stats').hidden=false;
-    if(phase==='intro') {
-      for(const b of blocks) b.drawY=b.y;
-      spawn();
-    } else if(phase==='wait' || phase==='end') spawn();
+    const saved=age;
+    state(phase);
+    age=saved;
   }
   function action(key) {
     takeOver();
     if(phase!=='fall') return;
     ready=false;
+    if(key==='swap' && !swapped) spawn(true);
     if(key==='left') move(-1);
     if(key==='right') move(1);
     if(key==='rotate') move(0,true);
     if(key==='drop') state('fast');
   }
+  let hold;
+  function stopRepeat() {
+    clearTimeout(hold);
+  }
   keys.forEach(button=>{
-    button.onclick=()=>{
-      action(button.dataset.key);
+    if(['left','right'].includes(button.dataset.key)) {
+      button.onpointerdown=e=>{
+        if(!e.isPrimary || e.button!==0) return;
+        button.setPointerCapture(e.pointerId);
+        const initial=piece;
+        function repeat() {
+          if(dialog.open || phase!=='fall' || initial!==piece) return;
+          action(button.dataset.key);
+          hold=setTimeout(repeat,95);
+        }
+        stopRepeat();
+        action(button.dataset.key);
+        hold=setTimeout(repeat,260);
+      };
+      button.onlostpointercapture=button.onpointerup=button.onpointercancel=stopRepeat;
+    }
+    button.onclick=e=>{
+      if(!button.onpointerdown || !e.detail) action(button.dataset.key);
       button.blur();
     };
   });
-  $('#menu').onclick=pause;
+  $('#menu').onclick=$('#back').onclick=()=>pause();
+  $('#stage').onclick=$('#choose').onclick=()=>pause(true);
+  $('#advance').onclick=()=>{reset(false,level+1);dialog.close();};
   $('#resume').onclick=()=>{ takeOver(); dialog.close(); };
   $('#restart').onclick=()=>{ reset(false); dialog.close(); };
   $('#replay').onclick=()=>{ reset(true); dialog.close(); };
@@ -214,7 +281,7 @@
   window.addEventListener('keydown',e=>{
     if(dialog.open || e.ctrlKey || e.metaKey || e.altKey) return;
     if(e.code==='Escape' || e.code==='KeyP') return pause();
-    const key={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'rotate',ArrowDown:'drop',Space:'drop'}[e.code];
+    const key={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'rotate',ArrowDown:'drop',Space:'drop',KeyC:'swap'}[e.code];
     if(!key) return;
     e.preventDefault();
     if(!e.repeat || key==='left' || key==='right') action(key);
@@ -246,14 +313,14 @@
   };
   canvas.onpointercancel=()=>pointer=null;
 
-  reset(false);
+  reset(false,0);
   let last=performance.now();
   function animate(time) {
     const dt=clamp((time-last)/1000,0,.08);
     last=time;
     if(!dialog.open && !document.hidden) {
       frame(dt);
-      view.draw(blocks,piece,offset,dt,!demo && phase==='fall');
+      view.draw(blocks,piece,offset,dt,!demo && phase==='fall',config.depth);
     }
     requestAnimationFrame(animate);
   }

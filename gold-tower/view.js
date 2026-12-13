@@ -91,7 +91,33 @@ function createView(canvas) {
     scene.add(mesh);
     return mesh;
   }
-  const tower = instances(wedge, material, Tower.count*(Tower.depth+10));
+  const tower = instances(wedge, material, Tower.count*(Math.max(...Tower.levels.map(l=>l.depth))+10));
+  // A dark fluted plinth marks the floor of the last playable ring.
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(radius+.12,radius+.12,34,120),
+    new THREE.ShaderMaterial({
+      vertexShader:`
+        varying vec3 local;
+        void main(){
+          local=position;
+          gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+        }`,
+      fragmentShader:`
+        varying vec3 local;
+        void main(){
+          float h=17.-local.y;
+          float a=atan(local.x,local.z);
+          float groove=pow(.5+.5*cos(60.*a),.45);
+          float light=.55+.4*cos(a*3.)+.12*sin(13.*a);
+          vec3 brass=vec3(.99,.79,.33);
+          vec3 c=vec3(.24,.19,.12)*(.5+.5*groove);
+          if(h<.015) c=brass*.46;
+          else if(h<.15 || (h>1.1 && h<1.23)) c=brass;
+          else if(h<1.) c=brass*(.54-.43*h);
+          else if(h<1.5) c=brass*.12;
+          gl_FragColor=vec4(c*(light+.4)*exp(-.17*h),1.);
+        }`
+    }));
+  scene.add(base);
   const guide = instances(wedge,new THREE.ShaderMaterial({
     transparent:true,depthWrite:false,
     vertexShader:`
@@ -126,7 +152,8 @@ function createView(canvas) {
         color:gold[Math.floor(rand()*gold.length)]});
     }
   }
-  function draw(blocks, piece, offset, dt, showGuide) {
+  function draw(blocks, piece, offset, dt, showGuide, depth) {
+    base.position.y=offset-depth+.5-17;
     tower.count=0;
     guide.count=0;
     function put(x,y,mesh=tower) {
