@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>鹈鹕的海滨骑行</title>
+<style>
+body{margin:0;background:#99e1eb}
+svg{display:block;width:100%;height:100dvh;cursor:pointer}
+</style>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 650" role="button" tabindex="0" aria-label="暂停骑行">
+<title>鹈鹕的海滨骑行</title>
+<defs>
+ <linearGradient id="sky" x2="0" y2="1">
+  <stop stop-color="#7bd7ed"/><stop offset="1" stop-color="#fff7cf"/>
+ </linearGradient>
+ <pattern id="coast" width="900" height="500" patternUnits="userSpaceOnUse">
+  <path fill="#88c8c0" d="M0 397Q90 390 160 340T320 360L425 400H0"/>
+  <path fill="#fffaf0" d="M660 410l52-76v76M718 356l32 54h-32"/>
+  <path fill="#e76750" d="M650 415h108l-15 12h-78"/>
+  <path stroke="#d8fff2" stroke-width="4" stroke-linecap="round" d="M80 421h75m-40 13h75m170 20h120m113-45h33m50 28h61m64 19h52"/>
+ </pattern>
+ <pattern id="lane" width="200" height="80" patternUnits="userSpaceOnUse">
+  <path stroke="#fff5cf" stroke-width="8" d="M24 40h120"/>
+ </pattern>
+ <path id="cloud" fill="#fffef3" d="M0 0q0-22 32-22a39 39 0 0 1 75-9q37-6 43 31Z"/>
+ <g id="wheel" fill="none">
+  <g stroke="#48606a" stroke-width="2">
+   <path id="cross" d="M-86 0H86M0-86V86"/>
+   <use href="#cross" transform="rotate(30)"/><use href="#cross" transform="rotate(60)"/>
+  </g>
+  <circle r="87" stroke="#193443" stroke-width="15"/>
+  <circle r="82" stroke="#fff4d9" stroke-width="4"/>
+  <circle r="10" fill="#193443"/>
+  <rect x="55" y="-5" width="18" height="10" rx="3" fill="#ffb32f"/>
+ </g>
+ <g id="foot">
+  <path stroke="#193443" stroke-width="10" d="M-21 0H21"/>
+  <path fill="#ffa32c" d="M-16-22Q-25-4-10-4H32L25-11L32-15L-4-22Z"/>
+ </g>
+</defs>
+<path fill="url(#sky)" d="M-5000-600H6000V390H-5000Z"/>
+<circle cx="800" cy="147" r="74" fill="#ffdd69"/>
+<use href="#cloud" x="90" y="176"/><use href="#cloud" x="758" y="210"/>
+<use href="#cloud" transform="translate(265 80) scale(.48)"/>
+<path fill="#3ac5cd" d="M-5000 390H6000V480H-5000Z"/>
+<rect x="-5000" y="300" width="11000" height="174" fill="url(#coast)"/>
+<path fill="#f6bc83" d="M-5000 474H6000V2000H-5000Z"/>
+<path stroke="#fff4d3" stroke-width="12" d="M-5000 480H6000"/>
+<rect x="-5000" y="580" width="11000" height="50" fill="url(#lane)"/>
+<ellipse cx="500" cy="565" rx="253" ry="11" fill="#d68b60"/>
+<g stroke="#193443" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+ <g transform="translate(350 470)"><use id="rear" href="#wheel"/></g>
+ <g transform="translate(650 470)"><use id="front" href="#wheel"/></g>
+ <path id="farLeg" stroke="#dd7128" stroke-width="15" fill="none"/>
+ <use id="farFoot" href="#foot"/>
+ <path fill="none" stroke-width="11" d="M440 327L460 382M650 470L590 305H559"/>
+ <path fill="none" stroke="#ec463b" stroke-width="13" d="M350 470L451 356L490 477Z M451 356L603 348L490 477M603 348L650 470"/>
+ <path stroke-width="20" d="M402 327H466"/>
+ <path fill="none" d="M350 460L490 448A29 29 0 0 1 490 506L350 480A10 10 0 0 1 350 460Z"/>
+ <circle cx="490" cy="477" r="26" fill="#fff3cc"/>
+ <path id="crank" stroke-width="9"/>
+ <path id="leg" fill="none" stroke="#ff9427" stroke-width="16"/>
+ <use id="nearFoot" href="#foot"/>
+ <g id="bird">
+  <path fill="#28485b" d="M378 252L288 221L312 252L291 254Q332 293 390 290Z"/>
+  <path fill="#fffdf1" d="M481 99Q452 75 432 98L454 105Q427 111 430 125L450 121C427 169 479 195 402 230Q352 252 314 240C354 337 484 349 524 289C563 231 493 197 527 160C576 109 518 70 481 99Z"/>
+  <path fill="#ff9050" d="M520 145Q551 289 729 166Z"/>
+  <path fill="#ffca42" d="M514 132Q653 127 731 159Q748 167 731 180L721 167Q590 168 514 146Z"/>
+  <circle cx="502" cy="122" r="10" fill="#193443"/>
+  <circle cx="505" cy="119" r="4" fill="white" stroke="none"/>
+  <ellipse cx="484" cy="148" rx="14" ry="7" fill="#ffb39a" stroke="none"/>
+  <path fill="#f54d42" d="M458 185C387 132 348 211 280 170L295 194L273 208C361 243 383 166 456 207Z"/>
+  <path fill="#f54d42" d="M449 178Q478 193 517 176L522 199Q478 216 445 200Z"/>
+  <path fill="#d4e8e8" d="M398 257Q426 214 482 250L574 296Q595 312 566 315L543 310Q533 323 511 310Q470 323 398 257Z"/>
+  <path fill="none" d="M543 310L509 288M511 310L487 294"/>
+ </g>
+</g>
+</svg>
+<script>
+const scene = document.querySelector('svg')
+const byId = id => document.getElementById(id)
+function resize(){
+  const ratio = innerWidth / innerHeight
+  const width = Math.max(580, 650 * ratio)
+  const height = width / ratio
+  scene.setAttribute('viewBox', [500-width/2, 325-height/2, width, height].join(' '))
+}
+resize()
+addEventListener('resize', resize)
+function draw(t){
+  const angle = t * 4
+  const distance = angle * 94.5 * 1.5
+  for(const id of ['front','rear']){
+    byId(id).setAttribute('transform', 'rotate('+distance/94.5*180/Math.PI+')')
+  }
+  for(const [id,x] of [['coast',distance/8%900],['lane',distance%200]]){
+    byId(id).setAttribute('patternTransform','translate('+(-x)+' 0)')
+  }
+  const bob = 2*Math.sin(angle*2)
+  byId('bird').setAttribute('transform','translate(0 '+bob+')')
+  const dx = 38*Math.cos(angle), dy = 38*Math.sin(angle)
+  byId('crank').setAttribute('d', 'M'+(490-dx)+' '+(477-dy)+'l'+2*dx+' '+2*dy)
+  for(const side of [-1,1]){
+    const x = 490+side*dx, y = 477+side*dy
+    byId(side===1?'nearFoot':'farFoot').setAttribute('transform','translate('+x+' '+y+')')
+    // Two equal leg segments meet at a forward-facing knee.
+    const u = x-10-452, v = y-20-300-bob
+    const bend = Math.sqrt(104**2/(u*u+v*v)-0.25)
+    byId(side===1?'leg':'farLeg').setAttribute('d',
+      ['M',452,300+bob,'l',u/2+v*bend,v/2-u*bend,'L',x-10,y-20].join(' '))
+  }
+}
+let elapsed = 0, last = 0, frame
+function tick(now){
+  if(last) elapsed += Math.min(now-last,64)/1000
+  last = now
+  draw(elapsed)
+  frame = requestAnimationFrame(tick)
+}
+function toggle(){
+  if(frame){
+    cancelAnimationFrame(frame)
+    frame = last = 0
+  }else frame = requestAnimationFrame(tick)
+  scene.setAttribute('aria-label',frame?'暂停骑行':'继续骑行')
+}
+scene.onclick = toggle
+scene.onkeydown = e => {
+  if(['Enter',' '].includes(e.key) && !e.repeat) toggle()
+}
+draw(0)
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches) toggle()
+else scene.setAttribute('aria-label','继续骑行')
+</script>
+</html>

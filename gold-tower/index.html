@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>黄金消消塔</title>
+  <style>
+    * { box-sizing:border-box }
+    body { margin:0; background:black; color:#fff; font:18px system-ui,sans-serif; user-select:none; overflow:hidden }
+    canvas { display:block; width:100%; height:100vh; height:100dvh; touch-action:none }
+    header { position:fixed; top:max(env(safe-area-inset-top),2.5%); width:min(94%,70vh); left:50%;
+      transform:translateX(-50%); display:flex; align-items:center; justify-content:space-between; pointer-events:none }
+    button,a { cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; font:inherit;
+      background:none; color:inherit; border:0; padding:10px; min-height:46px; text-decoration:none; pointer-events:auto;
+      touch-action:manipulation; -webkit-tap-highlight-color:transparent }
+    img { filter:invert(1); width:23px; height:23px }
+    header button { opacity:.82; filter:drop-shadow(0 1px 3px #000); font-size:19px }
+    #menu { background:#0009; border-radius:6px }
+    #menu img { width:17px; height:17px }
+    #sound img { width:35px; height:35px }
+    #stats { display:flex; gap:5px; align-items:center; margin-right:auto; padding:4px 6px; color:#ffe697;
+      font:600 15px system-ui; font-variant-numeric:tabular-nums; text-shadow:0 1px 4px #000 }
+    #stats img { width:18px; height:18px }
+    footer { position:fixed; bottom:0; inset-inline:0; display:flex; gap:12px; justify-content:center;
+      padding:55px 0 max(18px,env(safe-area-inset-bottom)); pointer-events:none;
+      background:linear-gradient(transparent,#000d) }
+    footer button { background:#17150ff2; border:1px solid #e8ce82; border-radius:50%; width:60px; height:60px;
+      box-shadow:0 2px 7px #0007; touch-action:none }
+    footer img { width:27px; height:27px }
+    footer button:active, footer button[data-key=drop] { background:#ffe28b }
+    footer button:active img, footer button[data-key=drop] img { filter:none }
+    footer button[data-key=right] { margin-right:12px }
+    footer button:disabled { opacity:.55 }
+    @media (max-width:480px), (max-height:600px) {
+      header { top:max(6px,env(safe-area-inset-top)) }
+      #menu { font-size:16px; padding:6px; gap:2px }
+      #stats { font-size:14px; padding:0 3px }
+      #stats img { display:none }
+      footer button { width:52px; height:52px }
+    }
+    button:hover,a:hover { opacity:1; color:#ffdf88 }
+    button:active { transform:scale(.96) }
+    dialog { padding:0; color:white; margin:auto; background:#10100fed; border:1px solid #ffe39644;
+      border-radius:8px; width:min(310px,90vw); text-align:center; max-height:94dvh }
+    dialog::backdrop { background:#0009; backdrop-filter:blur(5px) }
+    h1 { margin:24px 0 6px; color:#ffe6a3; font-size:25px }
+    p { margin:0 0 18px; color:#eddfc5; font-size:16px }
+    dialog button,dialog a { width:100%; border-top:1px solid #ffffff1f; padding:13px }
+    [hidden], #stats[hidden] { display:none }
+    #error { position:fixed; inset:40% 10%; text-align:center }
+  </style>
+</head>
+<body>
+  <canvas aria-label="黄金消消塔"></canvas>
+  <header>
+    <button id="menu" title="暂停与菜单">菜单<img src="vendor/chevron-down.svg" alt=""></button>
+    <div id="stats"><img src="vendor/layers.svg" alt="已消除"><span></span></div>
+    <button id="sound" title="开启音效" aria-label="开启音效"><img src="vendor/volume-off.svg" alt=""></button>
+  </header>
+  <footer>
+    <button data-key="left" title="左移" aria-label="左移"><img src="vendor/arrow-left.svg" alt=""></button>
+    <button data-key="right" title="右移" aria-label="右移"><img src="vendor/arrow-right.svg" alt=""></button>
+    <button data-key="rotate" title="旋转" aria-label="旋转"><img src="vendor/rotate-cw.svg" alt=""></button>
+    <button data-key="drop" title="速降" aria-label="速降"><img src="vendor/arrow-down-to-line.svg" alt=""></button>
+  </footer>
+  <dialog aria-labelledby="title">
+    <h1 id="title">黄金消消塔</h1>
+    <p id="progress"></p>
+    <button id="resume"><img src="vendor/play.svg" alt=""><span>继续游戏</span></button>
+    <button id="restart"><img src="vendor/rotate-ccw.svg" alt="">重新开始</button>
+    <button id="replay"><img src="vendor/film.svg" alt="">观看演示</button>
+    <a href="../index.html#game"><img src="vendor/house.svg" alt="">返回游戏列表</a>
+  </dialog>
+  <p id="error" hidden>无法启动 3D 画面，请检查浏览器是否支持 WebGL。</p>
+  <script src="vendor/three.min.js"></script>
+  <script src="model.js"></script>
+  <script src="view.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
