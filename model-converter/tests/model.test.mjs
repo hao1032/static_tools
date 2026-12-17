@@ -98,6 +98,44 @@ test('all compression strategies preserve input and protect topology', async () 
   }
   assert.deepEqual(parts, copy);
 });
+test('aggressive relief compression falls back without changing the source or opening new edges', async () => {
+  // A small reproducible height field with steep ridges and a single open perimeter.
+  const width = 40;
+  const p = new Float32Array(3 * width * width);
+  const i = new Uint32Array(6 * (width - 1) ** 2);
+  let seed = 10,
+    offset = 0;
+  for (let y = 0; y < width; y++) {
+    for (let x = 0; x < width; x++) {
+      const a = x + y * width;
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      p.set([x * 0.0725, y * 0.0725, (seed >>> 28) * 0.0375], 3 * a);
+      if (!x || !y) continue;
+      i.set([a - width - 1, a - width, a, a - width - 1, a, a - 1], offset);
+      offset += 6;
+    }
+  }
+  const original = structuredClone({ p, i });
+  const r = await simplify([{ p, i }], { mode: 'ratio', value: 10, error: 0.2, lock: true });
+  assert.equal(r.adjusted, true);
+  assert.equal(r.unsafe, false);
+  assert.ok(r.after.faces > r.target && r.after.faces < r.before.faces);
+  assert.ok(r.maxError <= 0.2);
+  assert.deepEqual({ p, i }, original);
+  const reopened = await parse(await encode(r.parts, 'stl'), 'stl');
+  assert.equal(r.after.open, 4 * (width - 1));
+  assert.equal(r.after.volume, null);
+  assert.deepEqual(inspect(reopened.parts[0]), inspect(original));
+});
+test('fallback keeps blocking output if a disconnected shell is lost at every target', async () => {
+  const vertices = [];
+  for (let x = 0; x < 8; x += 2) vertices.push(x, 0, 0, x + 1, 0, 0, x, 1, 0);
+  const part = { p: new Float32Array(vertices), i: Uint32Array.from({ length: 12 }, (_, j) => j) };
+  const r = await simplify([part], { mode: 'faces', value: 1, error: 5, lock: false });
+  assert.equal(r.adjusted, true);
+  assert.equal(r.unsafe, true);
+  assert.ok(r.after.faces < r.before.faces);
+});
 test('reject corrupt meshes and missing local glTF files', async () => {
   await assert.rejects(parse(new Uint8Array(50), 'stl'));
   await assert.rejects(normalize([{ ...cube(), i: new Uint32Array([0, 1, 99]) }]));

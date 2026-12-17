@@ -477,8 +477,13 @@ async function compressModel(start) {
   if (!params.error || !($('byTarget').hidden || $('target').checkValidity()))
     throw Error('请输入有效的压缩目标和误差上限。');
   const data = await job({ op: 'compress', parts: src.parts, options: params }, '准备压缩网格…');
-  const { before: a, after: b, maxError, bytes, unsafe, target } = data;
-  const delta = b.size.map((v, j) => fmt(v - a.size[j])).join(' / ');
+  const { before: a, after: b, maxError, bytes, unsafe, target, adjusted } = data;
+  const delta = b.size
+    .map((v, j) => {
+      const change = v - a.size[j];
+      return change && Math.abs(change) < 0.00005 ? change.toPrecision(2) : fmt(change);
+    })
+    .join(' / ');
   const volume = a.volume && b.volume !== null ? fmt((b.volume / a.volume - 1) * 100) + '%' : '无法可靠计算';
   const diff = src.size - (bytes?.length || 0);
   const message = unsafe
@@ -493,9 +498,20 @@ async function compressModel(start) {
       fmt(b.faces) +
       ' 面 · ' +
       elapsed(start);
+  const notes = [];
+  if (!unsafe) {
+    if (adjusted)
+      notes.push(
+        '为避免新增缺陷或丢失零件，已自动降低压缩强度，实际保留 ' +
+          fmt((b.faces / a.faces) * 100) +
+          '% 的面。',
+      );
+    else if (b.faces > target && strategy !== 'error') notes.push('受误差或拓扑限制，未达到目标。');
+    if (b.nonManifold || b.flipped || b.degenerate) notes.push('网格仍有缺陷，请在切片软件中检查。');
+    else if (b.open) notes.push('原模型有开放边界，压缩后仍未封闭。打印前请检查。');
+  }
   const details =
-    (b.open || b.nonManifold || b.flipped || b.degenerate ? '网格仍有缺陷，请在切片软件中检查。' : '') +
-    (b.faces > target && strategy !== 'error' ? '受误差或拓扑限制，未达到目标。' : '') +
+    notes.join('') +
     '估算误差 ' +
     fmt(maxError) +
     ' mm · 尺寸变化 X/Y/Z ' +

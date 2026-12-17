@@ -64,12 +64,9 @@ export function normal(p, a, b, c, out) {
   out[2] = x * v - y * u;
 }
 
-// Store a single edge offset per slot, avoiding a JS Map entry for every mesh edge.
-export function inspect({ p, i }, survivors, defects) {
-  const capacity = Math.ceil(i.length * 1.36) + 1;
-  const slots = new Uint32Array(capacity),
-    counts = new Uint8Array(capacity);
-  const parent = survivors && new Int32Array(p.length / 3).fill(-1);
+// Check surviving shells separately so retries don't rebuild the source edge table.
+export function lostComponents({ p, i }, survivors) {
+  const parent = new Int32Array(p.length / 3).fill(-1);
   function root(a) {
     while (parent[a] >= 0) {
       if (parent[parent[a]] >= 0) parent[a] = parent[parent[a]];
@@ -77,26 +74,40 @@ export function inspect({ p, i }, survivors, defects) {
     }
     return a;
   }
+  function join(a, b) {
+    let x = root(a),
+      y = root(b);
+    if (x === y) return;
+    if (parent[x] > parent[y]) [x, y] = [y, x];
+    parent[x] += parent[y];
+    parent[y] = x;
+  }
+  for (let k = 0; k < i.length; k += 3) {
+    join(i[k], i[k + 1]);
+    join(i[k], i[k + 2]);
+  }
+  const seen = new Uint8Array(parent.length);
+  for (const a of survivors) seen[root(a)] = 1;
+  let lost = 0;
+  for (let j = 0; j < parent.length; j++) if (parent[j] < 0 && !seen[j]) lost++;
+  return lost;
+}
+
+// Store a single edge offset per slot, avoiding a JS Map entry for every mesh edge.
+export function inspect({ p, i }, survivors, defects) {
+  const capacity = Math.ceil(i.length * 1.36) + 1;
+  const slots = new Uint32Array(capacity),
+    counts = new Uint8Array(capacity);
   const next = (k) => (k % 3 === 2 ? k - 2 : k + 1);
   const n = [0, 0, 0];
   let open = 0,
     nonManifold = 0,
     degenerate = 0,
     flipped = 0,
-    volume = 0,
-    lost = 0;
+    volume = 0;
   for (let k = 0; k < i.length; k++) {
     const a = i[k],
       b = i[next(k)];
-    if (parent) {
-      let x = root(a),
-        y = root(b);
-      if (x !== y) {
-        if (parent[x] > parent[y]) [x, y] = [y, x];
-        parent[x] += parent[y];
-        parent[y] = x;
-      }
-    }
     if (k % 3 === 0) {
       normal(p, 3 * a, 3 * b, 3 * i[k + 2], n);
       if (!n[0] && !n[1] && !n[2]) {
@@ -128,17 +139,12 @@ export function inspect({ p, i }, survivors, defects) {
     }
     if (counts[h] < 3) counts[h]++;
   }
-  if (parent) {
-    const seen = new Uint8Array(parent.length);
-    for (const a of survivors) seen[root(a)] = 1;
-    for (let j = 0; j < parent.length; j++) if (parent[j] < 0 && !seen[j]) lost++;
-  }
   return {
     open,
     nonManifold,
     degenerate,
     flipped,
-    lost,
+    lost: survivors ? lostComponents({ p, i }, survivors) : 0,
     volume: open || nonManifold || flipped || degenerate ? null : Math.abs(volume / 6),
   };
 }
