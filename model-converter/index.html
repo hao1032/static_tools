@@ -140,10 +140,10 @@
             <button id="sample" class="link">试用六孔法兰示例 →</button>
           </div>
           <div id="viewfoot" hidden>
-            <span id="tips">左键旋转 · 右键平移 · 滚轮缩放 · 双击聚焦</span>
+            <span id="tips">左键绕表面点旋转 · 右键或 Shift + 左键平移 · 滚轮缩放 · 双击聚焦</span>
             <div id="compare" hidden>
               <select id="display" aria-label="对比方式">
-                <option>左右对比</option>
+                <option value="both">左右对比</option>
                 <option>仅原始</option>
                 <option>仅压缩</option></select
               ><label><input id="sync" type="checkbox" checked />同步视角</label>
@@ -247,7 +247,9 @@
       </form>
       <p>① 选择一个模型。glTF 若引用外部 BIN，请同时选中这些文件。只读取静态网格，不请求网络贴图。</p>
       <p>
-        ② 左侧勾选控制显隐，点击名称选中并高亮。无单位的文件默认按毫米读取。GLB 和 glTF
+        ② 在模型上按住左键拖动，绕按下时鼠标下最近的可见表面点旋转。在空白处拖动则绕当前视图中心旋转。
+        右键拖动可平移。若浏览器手势插件仍会触发，按住 Shift 并拖动左键即可平移。
+        左侧勾选控制显隐，点击名称选中并高亮。无单位的文件默认按毫米读取。GLB 和 glTF
         默认按米读取，可手动纠正源单位。切片软件通常按毫米解释 STL。
       </p>
       <p>③ CAD 调整离散精度后，点击开始转换重新生成网格。网格格式无法保留 CAD 参数、解析曲面和约束。</p>
@@ -259,6 +261,7 @@
         ⑤ 压缩保留原文件格式，STL 统一保存为二进制。含切片设置或材料扩展的 3MF
         不支持直接压缩。请在切片软件中复核尺寸与细节。
       </p>
+      <p>转换、压缩和预览选项自动保存在本浏览器。源文件单位按格式记忆。模型、零件选择和处理结果不会保存。</p>
       <p>计算由浏览器完成。大模型可能占用数倍于文件大小的内存，内存不足时请拆分模型。</p>
     </dialog>
     <script>

@@ -2,6 +2,7 @@ import { isCAD, needsUnit, isGLTF } from './model-io.js';
 import { bounds, faceCount } from './mesh-analysis.js';
 import { extension, safeName } from './converter.js';
 import { show } from './viewer.js';
+import { bindOptions, preference, remember, restoreNumber } from './preferences.js';
 
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => (Math.abs(n) < 0.00005 ? 0 : n).toLocaleString('zh-CN', { maximumFractionDigits: 4 });
@@ -12,7 +13,7 @@ const pressed = (el, on) => el.setAttribute('aria-pressed', String(on));
 let original,
   converted,
   compressed,
-  mode = 'convert',
+  mode = preference('mode', 'convert', ['convert', 'compress']),
   useResult = false;
 let visible = [],
   highlight = -1,
@@ -29,6 +30,9 @@ const result = () => (onCompression() ? compressed : converted);
 const units = { mm: '毫米 mm', cm: '厘米 cm', m: '米 m', in: '英寸 in' };
 for (const id of ['unit', 'inputUnit'])
   for (const [key, value] of Object.entries(units)) $(id).add(new Option(value, key));
+bindOptions('format', 'scope', 'unit', 'quality', 'linear', 'angle', 'strategy', 'ratio', 'error', 'lock');
+const inputUnitKey = (ext) => 'inputUnit.' + (isGLTF(ext) ? 'gltf' : ext);
+let activeStrategy;
 
 function status(message, details = '', warn = false) {
   $('status').textContent = message;
@@ -119,44 +123,38 @@ function openFiles(files) {
     !confirm('大模型可能占用数 GB 内存，建议先关闭其他页面。继续导入？')
   )
     return;
-  perform(async () =>
-    accept(
-      await read(file, files, {
-        unit: isGLTF(file.name.split('.').pop().toLowerCase()) ? 'm' : 'mm',
-        linear: 0.05,
-        angle: 10,
-      }),
-      true,
-    ),
-  );
+  const ext = file.name.split('.').pop().toLowerCase();
+  const unit = preference(inputUnitKey(ext), isGLTF(ext) ? 'm' : 'mm', Object.keys(units));
+  perform(async () => {
+    for (const id of ['linear', 'angle']) {
+      if (!$(id).value || !$(id).validity.valid) restoreNumber($(id), id, $(id).defaultValue);
+    }
+    accept(await read(file, files, { ...options(), unit }));
+  });
 }
-function accept(data, defaults = true) {
+function accept(data) {
   original = { ...data, name: data.file.name, size: data.files.reduce((n, f) => n + f.size, 0) };
   converted = compressed = null;
   useResult = false;
   dirty = false;
-  if (defaults) {
-    $('inputUnit').value = data.unit;
-    $('unit').value = 'mm';
-    $('quality').selectedIndex = 2;
-    $('linear').value = 0.05;
-    $('angle').value = 10;
-    $('scope').value = 'all';
-  }
-  if (!['stl', '3mf'].includes(original.ext)) mode = 'convert';
-  $('view').selectedIndex = 0;
+  if (needsUnit(data.ext)) $('inputUnit').value = data.unit;
+  mode = ['stl', '3mf'].includes(original.ext)
+    ? preference('mode', 'convert', ['convert', 'compress'])
+    : 'convert';
+  activeStrategy = null;
   refresh();
 }
 $('reload').onclick = () =>
   perform(async () => {
     const { file, files } = original;
-    accept(await read(file, files, options()), false);
+    accept(await read(file, files, options()));
   });
 $('inputUnit').onchange = () =>
   perform(async () => {
     const { file, files, unit } = original;
     try {
-      accept(await read(file, files, options()), false);
+      accept(await read(file, files, options()));
+      remember({ [inputUnitKey(original.ext)]: original.unit });
     } catch (e) {
       $('inputUnit').value = unit;
       throw e;
@@ -164,6 +162,7 @@ $('inputUnit').onchange = () =>
   });
 function switchMode(next) {
   mode = next;
+  remember({ mode });
   if (onCompression() && !compressible(original) && compressible(converted)) useResult = true;
   refresh();
 }
@@ -268,14 +267,27 @@ function renderViews() {
 $('display').onchange = renderViews;
 
 function updateStrategy() {
-  $('strategy').options[2].disabled = source()?.ext !== 'stl';
-  if ($('strategy').selectedOptions[0].disabled) $('strategy').value = 'ratio';
-  const key = selected('strategy');
+  const src = source();
+  const supportsSize = !src || src.ext === 'stl';
+  $('strategy').options[2].disabled = !supportsSize;
+  const preferred = preference('strategy', 'ratio', ['ratio', 'faces', 'mb', 'error']);
+  const key = !supportsSize && preferred === 'mb' ? 'ratio' : preferred;
+  $('strategy').value = key;
   $('byRatio').hidden = key !== 'ratio';
   $('byTarget').hidden = !['mb', 'faces'].includes(key);
   $('targetLabel').textContent = key === 'mb' ? '目标大小 · MB' : '目标三角面数';
   $('target').min = key === 'mb' ? 0.000134 : 1;
   $('target').step = key === 'mb' ? 'any' : 1;
+  if (key !== activeStrategy && !$('byTarget').hidden) {
+    const fallback =
+      key === 'mb'
+        ? Math.max(0.001, (src?.size || 2e6) / 2e6)
+        : src
+          ? Math.max(1, Math.floor(faceCount(src.parts) / 2))
+          : 10000;
+    restoreNumber($('target'), 'target.' + key, fallback);
+  }
+  activeStrategy = key;
   $('percent').textContent = selected('ratio') + '%';
   [...$('presets').children].forEach((btn, j) =>
     pressed(btn, number('ratio') === [75, 50, 25, 10][j] && number('error') === [0.01, 0.05, 0.1, 0.2][j]),
@@ -371,7 +383,7 @@ function invalidate() {
   refresh();
 }
 $('format').onchange = () => {
-  if ($('unit').disabled) $('unit').value = 'mm';
+  if ($('unit').disabled) $('unit').value = preference('unit', 'mm', Object.keys(units));
   invalidate();
 };
 $('scope').onchange = $('unit').onchange = invalidate;
@@ -384,28 +396,30 @@ $('quality').onchange = () => {
   ][$('quality').selectedIndex];
   if (preset) {
     [$('linear').value, $('angle').value] = preset;
+    remember({ linear: preset[0], angle: preset[1] });
     dirty = true;
     invalidate();
   }
 };
 $('linear').oninput = $('angle').oninput = () => {
   $('quality').selectedIndex = 4;
+  remember({ quality: selected('quality') });
   dirty = true;
   invalidate();
 };
-$('strategy').onchange = () => {
-  $('target').value =
-    selected('strategy') === 'mb'
-      ? Math.max(0.001, (source()?.size || 2e6) / 2e6)
-      : Math.max(1, Math.floor(faceCount(source()?.parts || []) / 2));
+$('strategy').onchange = invalidate;
+$('target').oninput = () => {
+  if ($('target').value && $('target').validity.valid)
+    remember({ ['target.' + selected('strategy')]: number('target') });
   invalidate();
 };
-for (const id of ['target', 'ratio', 'error', 'lock']) $(id).oninput = invalidate;
+for (const id of ['ratio', 'error', 'lock']) $(id).oninput = invalidate;
 [...$('presets').children].forEach(
   (btn, j) =>
     (btn.onclick = () => {
       $('ratio').value = [75, 50, 25, 10][j];
       $('error').value = [0.01, 0.05, 0.1, 0.2][j];
+      remember({ ratio: number('ratio'), error: number('error') });
       invalidate();
     }),
 );
@@ -502,7 +516,6 @@ async function compressModel(start) {
     warn: unsafe || diff < 0 || !!(b.open || b.nonManifold || b.flipped || b.degenerate),
     name: safeName(src.name.replace(/\.[^.]+$/, '')) + '-compressed.' + src.ext,
   };
-  $('display').selectedIndex = 0;
   refresh();
 }
 $('run').onclick = () =>

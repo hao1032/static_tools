@@ -7,7 +7,9 @@
 - **转换**支持导入 STEP、IGES、BREP、STL、3MF、OBJ、PLY、GLB、glTF。可输出二进制或 ASCII STL、3MF、OBJ、二进制 PLY、GLB 和内嵌 glTF，支持按零件打包。CAD 导入时离散为网格，导出不保留参数化实体、贴图、动画和原装配层级。glTF 的外部 BIN 文件需同时选择。
 - **压缩**可直接打开 STL 或标准几何 3MF，也可从单文件 STL、3MF 转换结果继续压缩。默认保留 50% 面数，估算误差限制为 0.05 mm。达到误差或拓扑限制时可能保留更多面。含工程设置或无法保留的材料扩展的 3MF 禁止直接减面。
 - **尺寸**内部使用毫米。GLB 和 glTF 默认按米读取，STL、OBJ、PLY 和 BREP 默认按毫米读取，可在左侧修改。STL 不记录单位，打印前请在切片软件核对尺寸。网格检查和估算误差不能保证模型可打印或达到机械公差。
-- **测试**使用 Node.js 22.18+ 执行 `node --test model-converter/tests/model.test.mjs`。可另行执行 `node model-converter/tests/benchmark.mjs` 测试 10 万、100 万、500 万面网格的处理性能，建议预留至少 2 GB 内存。
+- **预览**在模型上按住左键拖动，绕按下时指针下最近的可见表面点旋转。空白处拖动沿用当前视图中心，右键或 Shift + 左键平移，滚轮缩放，双击聚焦零件。
+- **偏好设置**转换、压缩及预览选项自动写入当前站点的浏览器本地存储。源单位按格式记忆，GLB 和 glTF 共用一项。切换文件时请核对单位。文件、模型内容、零件选择和导出结果不会写入本地存储。
+- **测试**使用 Node.js 22.18+ 执行 `node --test model-converter/tests/*.test.mjs`。可另行执行 `node model-converter/tests/benchmark.mjs` 测试 10 万、100 万、500 万面网格的处理性能，建议预留至少 2 GB 内存。
 - 第三方库均随站点提供，版本和许可见 [依赖说明](model-converter/vendor/README.md)。
 
 ## 数轴动线段 · 初一慢讲版（`number-line-story/`）

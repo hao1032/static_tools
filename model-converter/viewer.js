@@ -1,5 +1,7 @@
 import * as T from './vendor/three.js';
 import { bounds } from './mesh-analysis.js';
+import { pickSurface, surfaceOrbit } from './orbit.js';
+import { bindOptions, preference, remember } from './preferences.js';
 
 const $ = (id) => document.getElementById(id);
 const directions = [
@@ -9,12 +11,20 @@ const directions = [
   [0, -0.000001, 1],
 ];
 let panes = [],
-  orthographic = true,
-  style = 0,
+  orthographic = preference('orthographic', true),
+  style = preference('style', 0, [0, 1, 2]),
   syncing = false;
 let visible = [],
   selected = -1;
 const tint = new T.Color('#49b9ae');
+
+// OrbitControls listens on the canvas itself. Keep its pointer events, but
+// suppress compatibility mouse events and bubbling to page-level gestures.
+function containRightDrag(event) {
+  if (event.button !== 2 && !(event.buttons & 2)) return;
+  if (event.cancelable) event.preventDefault();
+  event.stopPropagation();
+}
 
 class Pane {
   constructor(host) {
@@ -22,6 +32,11 @@ class Pane {
     const renderer = (this.renderer = new T.WebGLRenderer({ alpha: true, antialias: true }));
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     host.append(renderer.domElement);
+    for (const type of [
+      'pointerdown', 'pointermove', 'pointerup', 'mousedown', 'mousemove', 'mouseup', 'contextmenu', 'auxclick',
+    ]) {
+      renderer.domElement.addEventListener(type, containRightDrag);
+    }
     this.scene = new T.Scene();
     this.scene.add(new T.HemisphereLight(0xffffff, 0xc3d5ee, 1.65));
     const key = new T.DirectionalLight(0xfff5e4, 2.5);
@@ -36,17 +51,14 @@ class Pane {
     host.append(this.label);
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(host);
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      this.anchor = null;
+      if (e.pointerType === 'touch' || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const hit = pickSurface(e, this.camera, this.meshes);
+      if (hit) this.anchor = surfaceOrbit(this.camera, this.controls.target, hit.point);
+    });
     renderer.domElement.ondblclick = (e) => {
-      const r = host.getBoundingClientRect(),
-        ray = new T.Raycaster();
-      ray.setFromCamera(
-        new T.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2),
-        this.camera,
-      );
-      const hit = ray.intersectObjects(
-        this.meshes.filter((m) => m.visible),
-        false,
-      )[0];
+      const hit = pickSurface(e, this.camera, this.meshes);
       if (hit) this.fit(new T.Box3().setFromObject(hit.object));
     };
   }
@@ -98,11 +110,12 @@ class Pane {
     this.axes.position.copy(this.box.min);
     this.frame = new T.Box3Helper(this.box, 0x148576);
     this.group.add(this.grid, this.axes, this.frame);
-    this.project();
+    this.project(false);
     this.appearance();
   }
-  project() {
-    const dir = this.camera?.position.clone().sub(this.controls.target).normalize();
+  project(keepDirection = true) {
+    this.anchor = null;
+    const dir = keepDirection ? this.camera?.position.clone().sub(this.controls.target).normalize() : null;
     this.controls?.dispose();
     const near = this.span / 10000,
       far = this.span * 500;
@@ -111,7 +124,13 @@ class Pane {
       : new T.PerspectiveCamera(38, 1, near, far));
     camera.up.set(0, 0, 1);
     this.controls = new T.OrbitControls(camera, this.renderer.domElement);
-    this.controls.addEventListener('change', () => this.change());
+    this.controls.addEventListener('end', () => {
+      this.anchor = null;
+    });
+    this.controls.addEventListener('change', () => {
+      if (!syncing) this.anchor?.();
+      this.change();
+    });
     this.resize();
     this.fit(this.box, dir);
   }
@@ -215,26 +234,31 @@ export function show(models, flags, index) {
 function reset() {
   for (const pane of panes) pane.fit();
 }
+bindOptions('view', 'grid', 'axis', 'box', 'sync', 'display');
+$('projection').textContent = orthographic ? '正交' : '透视';
 $('resetView').onclick = () => {
   $('view').selectedIndex = 0;
+  remember({ view: $('view').value });
   reset();
 };
 $('view').onchange = reset;
 $('projection').onclick = () => {
   orthographic = !orthographic;
+  remember({ orthographic });
   $('projection').textContent = orthographic ? '正交' : '透视';
   panes.forEach((p) => p.project());
 };
 $('sync').onchange = () => panes[0]?.change();
 for (const id of ['grid', 'axis', 'box']) $(id).onchange = () => panes.forEach((p) => p.appearance());
-[...$('style').children].forEach(
-  (b, i) =>
-    (b.onclick = () => {
-      style = i;
-      for (const btn of $('style').children) btn.setAttribute('aria-pressed', btn === b);
-      panes.forEach((p) => p.appearance());
-    }),
-);
+[...$('style').children].forEach((b, i) => {
+  b.setAttribute('aria-pressed', style === i);
+  b.onclick = () => {
+    style = i;
+    remember({ style });
+    for (const btn of $('style').children) btn.setAttribute('aria-pressed', btn === b);
+    panes.forEach((p) => p.appearance());
+  };
+});
 $('fullscreen').onclick = () =>
   document.fullscreenElement ? document.exitFullscreen() : $('stage').requestFullscreen();
 document.addEventListener('pointerdown', (e) => {
