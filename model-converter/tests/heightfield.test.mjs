@@ -87,3 +87,59 @@ test('incomplete, overlapping and inconsistent grids cannot use heightfield redu
   part.p[3] = part.p[0];
   assert.equal(simplifyHeightfield(part, 3, 0.2), null);
 });
+
+function solidRelief(n) {
+  const top = grid(n, n, (x, y) => 3 + Math.sin(x * 0.55) * Math.cos(y * 0.4));
+  const base = n * n;
+  const p = new Float32Array([...top.p, -1, -1, 0, n, -1, 0, n, n, 0, -1, n, 0]);
+  const i = [...top.i];
+  // Connect each sampled side of the relief to a single long edge of the flat base.
+  const corners = [0, n - 1, n * n - 1, n * (n - 1)];
+  for (let side = 0; side < 4; side++) {
+    const start = corners[side],
+      end = corners[(side + 1) % 4],
+      step = (end - start) / (n - 1);
+    for (let a = start; a !== end; a += step) i.push(a, base + side, a + step);
+    i.push(base + side, base + ((side + 1) % 4), end);
+  }
+  i.push(base, base + 2, base + 1, base, base + 3, base + 2);
+  return { p, i: new Uint32Array(i) };
+}
+
+test('closed relief preserves the flat base and checks heights between original samples', async () => {
+  const part = solidRelief(16);
+  const original = structuredClone(part);
+  const result = await simplify([part], { mode: 'ratio', value: 50, error: 0.2, lock: true });
+  assert.equal(result.heightfields, 1);
+  assert.equal(result.unsafe, false);
+  assert.equal(result.adjusted, false);
+  assert.ok(result.after.faces <= result.target);
+  assert.ok(result.maxError <= 0.2);
+  assert.deepEqual(result.after.size, result.before.size);
+  assert.deepEqual(part, original);
+  const out = result.parts[0];
+  const floor = ({ p, i }) => Array.from(i.slice(-6), (v) => p.slice(3 * v, 3 * v + 3));
+  assert.deepEqual(floor(part), floor(out));
+  checkProjection({ ...out, i: out.i.slice(0, -6) }, 1);
+  for (let x = 0; x <= 15; x += 0.25)
+    for (let y = 0; y <= 15; y += 0.25) {
+      assert.ok(Math.abs(heightAt(part, x, y) - heightAt(out, x, y)) <= result.maxError + 1e-9);
+    }
+});
+
+test('a tight height limit takes priority over an infeasible target on a closed relief', async () => {
+  const result = await simplify([solidRelief(16)], { mode: 'ratio', value: 10, error: 0.01, lock: false });
+  assert.equal(result.heightfields, 1);
+  assert.equal(result.unsafe, false);
+  assert.ok(result.after.faces > result.target);
+  assert.ok(result.maxError <= 0.01);
+});
+
+test('closed meshes with an overhang or a nonplanar underside use the general path', () => {
+  const part = solidRelief(8);
+  const raised = part.p.slice();
+  raised[raised.length - 1] = 0.5;
+  assert.equal(simplifyHeightfield({ ...part, p: raised }, 3, 0.2, undefined, true), null);
+  part.p[3 * 9] = 6;
+  assert.equal(simplifyHeightfield(part, 3, 0.2, undefined, true), null);
+});

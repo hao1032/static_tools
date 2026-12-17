@@ -18,8 +18,8 @@ function protectNeighbors(i, defects, rings) {
 
 function tryGoal(part, src, goal, error, flags, progress) {
   const { p, i } = part;
-  if (src.open && flags.includes('LockBorder')) {
-    const field = simplifyHeightfield(part, goal, error, progress);
+  if (src.open ? flags.includes('LockBorder') : src.volume > 0) {
+    const field = simplifyHeightfield(part, goal, error, progress, src.open === 0);
     if (field) {
       const dest = inspect({ p, i: field.reduced });
       const unsafe = checks.some((key) => dest[key] !== src[key]) || lostComponents(part, field.reduced) > 0;
