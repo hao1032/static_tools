@@ -2,6 +2,7 @@ import { isCAD, needsUnit, isGLTF } from './model-io.js';
 import { bounds, faceCount } from './mesh-analysis.js';
 import { extension, safeName } from './converter.js';
 import { show } from './viewer.js';
+import { updateSelection } from './selection.js';
 import { bindOptions, preference, remember, restoreNumber } from './preferences.js';
 
 const $ = (id) => document.getElementById(id);
@@ -16,7 +17,7 @@ let original,
   mode = preference('mode', 'convert', ['convert', 'compress']),
   useResult = false;
 let visible = [],
-  highlight = -1,
+  highlighted = new Set(),
   treeParts,
   worker,
   cancel,
@@ -25,6 +26,7 @@ let visible = [],
 const selections = new WeakMap();
 const compressible = (m) => m && ['stl', '3mf'].includes(m.ext) && !m.extended;
 const onCompression = () => mode === 'compress';
+const selectingParts = () => !onCompression() && selected('scope') === 'selected';
 const source = () => (onCompression() && useResult ? converted : original);
 const result = () => (onCompression() ? compressed : converted);
 const units = { mm: '毫米 mm', cm: '厘米 cm', m: '米 m', in: '英寸 in' };
@@ -179,11 +181,21 @@ $('source').onchange = () => {
   refresh();
 };
 
+function selectParts(indices, toggle) {
+  if (busy) return;
+  const next = updateSelection(highlighted, indices, toggle);
+  if (next.size === highlighted.size && [...next].every((j) => highlighted.has(j))) return;
+  highlighted = next;
+  for (const btn of $('parts').querySelectorAll('button'))
+    pressed(btn, highlighted.has(Number(btn.dataset.index)));
+  if (selectingParts()) invalidate();
+  else renderViews();
+}
 function renderTree(parts) {
   if (treeParts === parts) return;
-  if (treeParts) selections.set(treeParts, { visible, highlight });
+  if (treeParts) selections.set(treeParts, { visible, highlighted });
   treeParts = parts;
-  ({ visible, highlight } = selections.get(parts) || { visible: parts.map(() => true), highlight: -1 });
+  ({ visible, highlighted } = selections.get(parts) || { visible: parts.map(() => true), highlighted: new Set() });
   $('allRow').hidden = false;
   $('all').checked = visible.every(Boolean);
   $('all').indeterminate = !$('all').checked && visible.some(Boolean);
@@ -209,17 +221,16 @@ function renderTree(parts) {
     const row = document.createElement('label'),
       check = document.createElement('input'),
       btn = document.createElement('button');
-    pressed(btn, j === highlight);
+    btn.dataset.index = j;
+    pressed(btn, highlighted.has(j));
     check.type = 'checkbox';
     check.checked = visible[j];
     check.setAttribute('aria-label', '显示 ' + part.name);
     btn.textContent = part.name;
     btn.title = part.name;
-    btn.onclick = () => {
-      highlight = highlight === j ? -1 : j;
-      for (const [k, b] of $('parts').querySelectorAll('button').entries()) pressed(b, k === highlight);
-      if (!onCompression() && selected('scope') === 'selected') invalidate();
-      else renderViews();
+    btn.onclick = (e) => {
+      const deselect = highlighted.size === 1 && highlighted.has(j);
+      selectParts([j], deselect || (selectingParts() && (e.ctrlKey || e.metaKey)));
     };
     check.onchange = () => {
       visible[j] = check.checked;
@@ -246,7 +257,10 @@ function renderViews() {
   if (!src) return;
   const compare = onCompression() && compressed;
   $('compare').hidden = !compare;
-  $('tips').hidden = !!compare;
+  const selecting = selectingParts();
+  $('tips').hidden = !!compare || selecting;
+  $('selectionTips').hidden = !selecting;
+  $('selectionCount').textContent = highlighted.size;
   const models = [];
   if (!compare || $('display').selectedIndex !== 2)
     models.push({
@@ -262,7 +276,7 @@ function renderViews() {
         ' 面' +
         (compressed.bytes ? ' · ' + size(compressed.bytes.length) : ''),
     });
-  show(models, visible, highlight);
+  show(models, visible, highlighted, selecting ? selectParts : null);
 }
 $('display').onchange = renderViews;
 
@@ -432,7 +446,7 @@ async function convertModel(start) {
   const scope = selected('scope'),
     format = selected('format'),
     unit = selected('unit');
-  if (scope === 'selected' && highlight < 0) throw Error('请点击左侧零件名称选中零件。');
+  if (scope === 'selected' && !highlighted.size) throw Error('请在预览中点选或框选零件，也可以点击左侧零件名称。');
   if (original.extended && !confirm('只提取 3MF 静态几何，工程设置、材料和扩展信息将丢失。继续转换？'))
     return;
   if (dirty && isCAD(original.ext)) {
@@ -444,7 +458,7 @@ async function convertModel(start) {
     dirty = false;
   }
   const parts = original.parts.filter((_, j) =>
-    scope === 'visible' ? visible[j] : scope === 'selected' ? highlight === j : true,
+    scope === 'visible' ? visible[j] : scope === 'selected' ? highlighted.has(j) : true,
   );
   if (!parts.length) throw Error('请至少显示一个零件。');
   const split = scope === 'split';
@@ -512,7 +526,7 @@ async function compressModel(start) {
   }
   const details =
     notes.join('') +
-    '估算误差 ' +
+    (data.heightfields === src.parts.length ? '浮雕减面 · 估算最大高度误差 ' : '估算误差 ') +
     fmt(maxError) +
     ' mm · 尺寸变化 X/Y/Z ' +
     delta +

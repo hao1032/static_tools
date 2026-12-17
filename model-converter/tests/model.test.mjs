@@ -98,7 +98,7 @@ test('all compression strategies preserve input and protect topology', async () 
   }
   assert.deepEqual(parts, copy);
 });
-test('aggressive relief compression falls back without changing the source or opening new edges', async () => {
+test('irregular relief compression falls back without changing the source or opening new edges', async () => {
   // A small reproducible height field with steep ridges and a single open perimeter.
   const width = 40;
   const p = new Float32Array(3 * width * width);
@@ -115,8 +115,10 @@ test('aggressive relief compression falls back without changing the source or op
       offset += 6;
     }
   }
+  p[3 * (width + 1)] += 0.0001; // Off-grid vertex must keep the general mesh path.
   const original = structuredClone({ p, i });
   const r = await simplify([{ p, i }], { mode: 'ratio', value: 10, error: 0.2, lock: true });
+  assert.equal(r.heightfields, 0);
   assert.equal(r.adjusted, true);
   assert.equal(r.unsafe, false);
   assert.ok(r.after.faces > r.target && r.after.faces < r.before.faces);

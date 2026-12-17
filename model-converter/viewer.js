@@ -1,6 +1,7 @@
 import * as T from './vendor/three.js';
 import { bounds } from './mesh-analysis.js';
 import { pickSurface, surfaceOrbit } from './orbit.js';
+import { beginSelection } from './selection.js';
 import { bindOptions, preference, remember } from './preferences.js';
 
 const $ = (id) => document.getElementById(id);
@@ -15,7 +16,8 @@ let panes = [],
   style = preference('style', 0, [0, 1, 2]),
   syncing = false;
 let visible = [],
-  selected = -1;
+  selected = new Set(),
+  onSelect;
 const tint = new T.Color('#49b9ae');
 
 // OrbitControls listens on the canvas itself. Keep its pointer events, but
@@ -53,11 +55,19 @@ class Pane {
     this.observer.observe(host);
     renderer.domElement.addEventListener('pointerdown', (e) => {
       this.anchor = null;
-      if (e.pointerType === 'touch' || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (e.pointerType === 'touch' || e.button !== 0 || e.shiftKey) return;
+      if (onSelect && !e.altKey) {
+        // Claim the gesture before OrbitControls registers its drag listeners.
+        e.stopImmediatePropagation();
+        beginSelection(e, this, onSelect);
+        return;
+      }
+      if (e.ctrlKey || e.metaKey) return;
       const hit = pickSurface(e, this.camera, this.meshes);
       if (hit) this.anchor = surfaceOrbit(this.camera, this.controls.target, hit.point);
     });
     renderer.domElement.ondblclick = (e) => {
+      if (onSelect) return;
       const hit = pickSurface(e, this.camera, this.meshes);
       if (hit) this.fit(new T.Box3().setFromObject(hit.object));
     };
@@ -114,6 +124,7 @@ class Pane {
     this.appearance();
   }
   project(keepDirection = true) {
+    this.cancelSelection?.();
     this.anchor = null;
     const dir = keepDirection ? this.camera?.position.clone().sub(this.controls.target).normalize() : null;
     this.controls?.dispose();
@@ -171,9 +182,9 @@ class Pane {
     this.meshes.forEach((mesh, j) => {
       mesh.visible = visible[j] !== false;
       mesh.material.visible = style !== 1;
-      mesh.material.color.copy(selected === j ? tint : mesh.userData.base);
+      mesh.material.color.copy(selected.has(j) ? tint : mesh.userData.base);
       mesh.children[0].visible = style !== 0;
-      mesh.children[0].material.color.set(selected === j ? 0x078276 : 0x21465b);
+      mesh.children[0].material.color.set(selected.has(j) ? 0x078276 : 0x21465b);
     });
     this.grid.visible = $('grid').checked;
     this.axes.visible = $('axis').checked;
@@ -202,6 +213,7 @@ class Pane {
     }
   }
   dispose() {
+    this.cancelSelection?.();
     this.observer.disconnect();
     this.controls.dispose();
     this.clear();
@@ -210,9 +222,10 @@ class Pane {
     this.host.remove();
   }
 }
-export function show(models, flags, index) {
+export function show(models, flags, indices, select) {
   visible = flags;
-  selected = index;
+  selected = indices;
+  onSelect = select;
   while (panes.length > models.length) panes.pop().dispose();
   for (const [j, { parts, caption }] of models.entries()) {
     if (!panes[j]) {
@@ -223,10 +236,14 @@ export function show(models, flags, index) {
         panes.push(new Pane(host));
       } catch {
         host.remove();
+        $('selectionTips').hidden = true;
+        $('tips').hidden = false;
         $('tips').textContent = '当前设备无法开启 WebGL 预览，仍可转换和压缩。';
         return;
       }
     }
+    panes[j].cancelSelection?.();
+    panes[j].host.classList.toggle('selecting', !!onSelect);
     panes[j].set(parts, caption);
     panes[j].appearance();
   }

@@ -141,6 +141,9 @@
           </div>
           <div id="viewfoot" hidden>
             <span id="tips">左键绕表面点旋转 · 右键或 Shift + 左键平移 · 滚轮缩放 · 双击聚焦</span>
+            <span id="selectionTips" hidden>
+              <strong>已选 <span id="selectionCount">0</span> 个</strong> · 左键点选或框选 · Ctrl 增减 · Alt + 左键旋转 · 右键平移 · 滚轮缩放
+            </span>
             <div id="compare" hidden>
               <select id="display" aria-label="对比方式">
                 <option value="both">左右对比</option>
@@ -172,7 +175,7 @@
               >导出范围<select id="scope">
                 <option value="all">全部零件</option>
                 <option value="visible">仅显示的零件</option>
-                <option value="selected">当前选中零件</option>
+                <option value="selected">选中的零件</option>
                 <option value="split">每个零件单独导出 ZIP</option>
               </select></label
             >
@@ -247,15 +250,21 @@
       </form>
       <p>① 选择一个模型。glTF 若引用外部 BIN，请同时选中这些文件。只读取静态网格，不请求网络贴图。</p>
       <p>
-        ② 在模型上按住左键拖动，绕按下时鼠标下最近的可见表面点旋转。在空白处拖动则绕当前视图中心旋转。
+        ② 默认按住左键拖动，绕鼠标按下处最近的可见表面点旋转。在空白处拖动则绕当前视图中心旋转。
         右键拖动可平移。若浏览器手势插件仍会触发，按住 Shift 并拖动左键即可平移。
         左侧勾选控制显隐，点击名称选中并高亮。无单位的文件默认按毫米读取。GLB 和 glTF
         默认按米读取，可手动纠正源单位。切片软件通常按毫米解释 STL。
+      </p>
+      <p>
+        导出范围设为「选中的零件」后，左键单击可选中零件，拖动可选中框内可见的零件。
+        按住 Ctrl（Mac 用 ⌘）点选或框选可增减选择。
+        单击空白处清空选择，按 Esc 取消框选。按住 Alt 拖动左键可旋转视图。
       </p>
       <p>③ CAD 调整离散精度后，点击开始转换重新生成网格。网格格式无法保留 CAD 参数、解析曲面和约束。</p>
       <p>
         ④ STL 或 3MF
         转换完成后，可继续压缩。压缩始终从选定来源重新计算。达到误差上限或检测到新增网格缺陷时，可能保留更多面。自动重试后仍未通过检查的结果无法下载。
+        勾选「保护开放边界」后，完整的矩形 XY 网格浮雕会自动按高度减面，保留外轮廓并检查 Z 向误差。网格每格的对角线方向需一致。
       </p>
       <p>
         ⑤ 压缩保留原文件格式，STL 统一保存为二进制。含切片设置或材料扩展的 3MF

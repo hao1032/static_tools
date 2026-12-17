@@ -1,5 +1,6 @@
 import { MeshoptSimplifier as meshopt } from './vendor/meshopt_simplifier.js';
 import { bounds, compact, faceCount, inspect, lostComponents } from './mesh-analysis.js';
+import { simplifyHeightfield } from './heightfield.js';
 
 const checks = ['open', 'nonManifold', 'degenerate', 'flipped'];
 
@@ -17,6 +18,14 @@ function protectNeighbors(i, defects, rings) {
 
 function tryGoal(part, src, goal, error, flags, progress) {
   const { p, i } = part;
+  if (src.open && flags.includes('LockBorder')) {
+    const field = simplifyHeightfield(part, goal, error, progress);
+    if (field) {
+      const dest = inspect({ p, i: field.reduced });
+      const unsafe = checks.some((key) => dest[key] !== src[key]) || lostComponents(part, field.reduced) > 0;
+      return { ...field, dest, unsafe, heightfield: true };
+    }
+  }
   const defects = new Uint8Array(p.length / 3);
   let [reduced, err] = meshopt.simplify(i, p, 3, goal, error, flags);
   let previous = Infinity;
@@ -73,6 +82,7 @@ export async function simplify(parts, { mode, value, error, lock }, progress = (
   const before = stats(parts),
     after = stats([]);
   let maxError = 0,
+    heightfields = 0,
     unsafe = false,
     adjusted = false;
   for (const [j, part] of parts.entries()) {
@@ -97,6 +107,7 @@ export async function simplify(parts, { mode, value, error, lock }, progress = (
       attempt = tryGoal(part, src, next, error, flags, progress);
     }
     const { reduced, err, dest } = attempt;
+    if (attempt.heightfield) heightfields++;
     if (!reduced.length) throw Error(part.name + ' 将丢失，请提高保留比例。');
     unsafe ||= attempt.unsafe;
     maxError = Math.max(maxError, err);
@@ -114,5 +125,5 @@ export async function simplify(parts, { mode, value, error, lock }, progress = (
     output.push(result);
   }
   Object.assign(after, bounds(output));
-  return { parts: output, before, after, maxError, unsafe, target, adjusted };
+  return { parts: output, before, after, maxError, unsafe, target, adjusted, heightfields };
 }
