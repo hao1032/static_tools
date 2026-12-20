@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>3D 模型转换与压缩 · 宝贝实验室</title>
+    <link rel="stylesheet" href="/shared/theme.css" />
+    <link rel="stylesheet" href="./style.css" />
+    <script src="/version-check.js" defer></script>
+  </head>
+  <body>
+    <script
+      src="/shared/layout.js"
+      data-title="3D 模型转换与压缩"
+      data-cat="工具"
+      data-color="#087b72"
+    ></script>
+    <svg
+      width="0"
+      height="0"
+      style="position: absolute"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      <defs>
+        <symbol id="cube" viewBox="0 0 24 24">
+          <path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10" />
+        </symbol>
+        <symbol id="open" viewBox="0 0 24 24"><path d="M3 19V5h7l2 3h9v3M3 19l3-8h16l-3 8z" /></symbol>
+        <symbol id="switch" viewBox="0 0 24 24"><path d="M3 7h17l-4-4M21 17H4l4 4" /></symbol>
+        <symbol id="shrink" viewBox="0 0 24 24">
+          <path d="M3 3l6 6H4m5 0V4m12 17-6-6h5m-5 0v5M3 21l6-6H4m5 0v5M21 3l-6 6h5m-5 0V4" />
+        </symbol>
+        <symbol id="shield" viewBox="0 0 24 24">
+          <path d="M12 2 3 6v5q0 6 9 11 9-5 9-11V6zM8 12l3 3 5-6" />
+        </symbol>
+        <symbol id="expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" /></symbol>
+        <symbol id="reset" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6" /></symbol>
+        <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" /></symbol>
+      </defs>
+    </svg>
+    <main>
+      <header class="tools">
+        <button id="pick" class="primary">
+          <svg><use href="#open" /></svg>打开模型
+        </button>
+        <input
+          id="file"
+          type="file"
+          multiple
+          hidden
+          accept=".stp,.step,.igs,.iges,.brep,.stl,.3mf,.ply,.obj,.gltf,.glb,.bin"
+        />
+        <div class="segment modes">
+          <button id="convertMode" aria-pressed="true">
+            <svg><use href="#switch" /></svg>格式转换</button
+          ><button id="compressMode" aria-pressed="false">
+            <svg><use href="#shrink" /></svg>模型压缩
+          </button>
+        </div>
+        <span class="spacer"></span
+        ><span class="secure"
+          ><svg><use href="#shield" /></svg>仅本地处理</span
+        >
+        <button id="help">使用帮助</button>
+      </header>
+      <div class="workspace">
+        <aside class="left">
+          <section>
+            <h2>
+              模型文件<button id="reload" class="icon" title="重新读取文件" disabled>
+                <svg><use href="#reset" /></svg>
+              </button>
+            </h2>
+            <div class="fileinfo">
+              <svg><use href="#cube" /></svg>
+              <div><strong id="filename">未打开模型</strong><small id="filesize">等待导入</small></div>
+            </div>
+            <label id="inputUnitRow" hidden>源文件单位<select id="inputUnit"></select></label>
+          </section>
+          <section class="tree">
+            <h2>装配结构 <span id="partCount" class="badge">0</span></h2>
+            <label class="check" id="allRow" hidden><input type="checkbox" id="all" />全部显示</label>
+            <div id="parts"><small>导入后可单独显示和选择零件</small></div>
+          </section>
+          <section>
+            <h2>模型信息 <small>mm</small></h2>
+            <div class="dimensions">
+              <span>X<b id="dx">—</b></span
+              ><span>Y<b id="dy">—</b></span
+              ><span>Z<b id="dz">—</b></span>
+            </div>
+            <dl>
+              <dt>三角面数</dt>
+              <dd id="faces">—</dd>
+              <dt>顶点数</dt>
+              <dd id="vertices">—</dd>
+            </dl>
+          </section>
+        </aside>
+        <div class="stage" id="stage">
+          <div class="viewbar">
+            <div class="segment" id="style">
+              <button aria-pressed="true">实体</button><button>线框</button><button>叠加</button>
+            </div>
+            <select id="view" aria-label="观察方向">
+              <option>等轴测</option>
+              <option>正视</option>
+              <option>侧视</option>
+              <option>俯视</option>
+            </select>
+            <button id="projection" title="切换正交和透视">正交</button>
+            <details id="layers">
+              <summary>显示</summary>
+              <div>
+                <label><input type="checkbox" id="grid" checked />网格</label
+                ><label><input type="checkbox" id="axis" checked />坐标轴</label
+                ><label><input type="checkbox" id="box" />包围盒</label>
+              </div>
+            </details>
+            <button class="icon" id="resetView" title="重置视角">
+              <svg><use href="#reset" /></svg>
+            </button>
+            <button class="icon" id="fullscreen" title="切换全屏">
+              <svg><use href="#expand" /></svg>
+            </button>
+          </div>
+          <div id="views"></div>
+          <div id="empty">
+            <svg class="hero" viewBox="0 0 120 116">
+              <path stroke-dasharray="3 5" d="M60 2v108M4 86l110-56M4 30l110 56" />
+              <path fill="#d6f5eb" d="m60 12 44 23-44 23-44-23z" />
+              <path fill="#98dacf" d="M16 35v46l44 23V58z" />
+              <path fill="#54b5ac" d="m60 58 44-23v46l-44 23z" />
+              <path opacity=".55" d="M16 35l44 69 44-69M16 35h88" />
+            </svg>
+            <h2>拖入 3D 模型</h2>
+            <p id="formats">STEP · IGES · BREP · STL · 3MF<br />OBJ · PLY · GLB · glTF</p>
+            <button id="choose" class="primary">选择本地文件</button>
+            <button id="sample" class="link">试用六孔法兰示例 →</button>
+          </div>
+          <div id="viewfoot" hidden>
+            <span id="tips">左键绕表面点旋转 · 右键或 Shift + 左键平移 · 滚轮缩放 · 双击聚焦</span>
+            <span id="selectionTips" hidden>
+              <strong>已选 <span id="selectionCount">0</span> 个</strong> · 左键点选或框选 · Ctrl 增减 · Alt + 左键旋转 · 右键平移 · 滚轮缩放
+            </span>
+            <div id="compare" hidden>
+              <select id="display" aria-label="对比方式">
+                <option value="both">左右对比</option>
+                <option>仅原始</option>
+                <option>仅压缩</option></select
+              ><label><input id="sync" type="checkbox" checked />同步视角</label>
+            </div>
+          </div>
+          <div id="busy" hidden>
+            <span class="spinner"></span><span id="progress"></span><button id="cancel">取消</button>
+          </div>
+        </div>
+        <aside class="right">
+          <section id="conversion">
+            <h2>转换设置</h2>
+            <label
+              >输出格式<select id="format">
+                <option value="stl">STL · 二进制</option>
+                <option value="ascii">STL · ASCII</option>
+                <option value="3mf">3MF</option>
+                <option value="obj">OBJ</option>
+                <option value="ply">PLY · 二进制</option>
+                <option value="glb">GLB</option>
+                <option value="gltf">glTF · 内嵌数据</option>
+              </select></label
+            >
+            <label>输出单位<select id="unit"></select></label>
+            <label
+              >导出范围<select id="scope">
+                <option value="all">全部零件</option>
+                <option value="visible">仅显示的零件</option>
+                <option value="selected">选中的零件</option>
+                <option value="split">每个零件单独导出 ZIP</option>
+              </select></label
+            >
+            <div id="cad" hidden>
+              <label
+                >曲面离散精度<select id="quality">
+                  <option>粗略</option>
+                  <option>标准</option>
+                  <option selected>精细</option>
+                  <option>高精度</option>
+                  <option>自定义</option>
+                </select></label
+              >
+              <div class="pair">
+                <label>偏差 mm<input id="linear" type="number" value="0.05" min="0.0001" step="any" /></label
+                ><label
+                  >角度 °<input id="angle" type="number" min="0.01" max="90" value="10" step="any"
+                /></label>
+              </div>
+            </div>
+            <p class="note" id="loss"></p>
+          </section>
+          <section id="compression" hidden>
+            <h2>压缩设置</h2>
+            <label>压缩来源<select id="source"></select></label>
+            <p id="sourceHint" class="note"></p>
+            <label
+              >压缩方式<select id="strategy">
+                <option value="ratio">按保留比例</option>
+                <option value="faces">按目标面数</option>
+                <option value="mb">按文件大小 · MB</option>
+                <option value="error">按估算误差</option>
+              </select></label
+            >
+            <div id="byRatio">
+              <div class="segment" id="presets">
+                <button>轻度</button><button aria-pressed="true">均衡</button><button>深度</button
+                ><button>极限</button>
+              </div>
+              <label
+                >保留面数 <output id="percent">50%</output
+                ><input type="range" id="ratio" min="1" max="100" value="50"
+              /></label>
+            </div>
+            <label id="byTarget" hidden
+              ><span id="targetLabel"></span><input type="number" id="target" min="1" value="10000"
+            /></label>
+            <label
+              >估算误差上限 · mm<input type="number" id="error" step="any" min="0.00001" value="0.05"
+            /></label>
+            <label class="check"><input type="checkbox" id="lock" checked />保护开放边界</label>
+            <small>分零件减面。误差为算法估算值，无法保证加工公差，请复核孔径、螺纹和薄壁。</small>
+            <button class="link" id="restore">恢复原始模型</button>
+          </section>
+          <div class="actions"><button id="run" class="primary" disabled>开始转换</button></div>
+        </aside>
+      </div>
+      <footer>
+        <div class="spacer">
+          <strong id="status" role="status">就绪</strong>
+          <div id="details"></div>
+        </div>
+        <button id="next" hidden>继续压缩 →</button>
+        <button id="download" class="primary" disabled>
+          <svg><use href="#down" /></svg>下载结果
+        </button>
+      </footer>
+    </main>
+    <dialog id="guide">
+      <form method="dialog">
+        <h2>使用帮助<button>关闭</button></h2>
+      </form>
+      <p>① 选择一个模型。glTF 若引用外部 BIN，请同时选中这些文件。只读取静态网格，不请求网络贴图。</p>
+      <p>
+        ② 默认按住左键拖动，绕鼠标按下处最近的可见表面点旋转。在空白处拖动则绕当前视图中心旋转。
+        右键拖动可平移。若浏览器手势插件仍会触发，按住 Shift 并拖动左键即可平移。
+        左侧勾选控制显隐，点击名称选中并高亮。无单位的文件默认按毫米读取。GLB 和 glTF
+        默认按米读取，可手动纠正源单位。切片软件通常按毫米解释 STL。
+      </p>
+      <p>
+        导出范围设为「选中的零件」后，左键单击可选中零件，拖动可选中框内可见的零件。
+        按住 Ctrl（Mac 用 ⌘）点选或框选可增减选择。
+        单击空白处清空选择，按 Esc 取消框选。按住 Alt 拖动左键可旋转视图。
+      </p>
+      <p>③ CAD 调整离散精度后，点击开始转换重新生成网格。网格格式无法保留 CAD 参数、解析曲面和约束。</p>
+      <p>
+        ④ STL 或 3MF
+        转换完成后，可继续压缩。压缩始终从选定来源重新计算。达到误差上限或检测到新增网格缺陷时，可能保留更多面。自动重试后仍未通过检查的结果无法下载。
+        对于带平底的封闭浮雕，工具会自动检查正面能否按 XY 位置确定唯一高度。符合条件时，工具会固定底面和外轮廓，按高度误差简化正面。
+        开放浮雕需勾选「保护开放边界」，且 XY 网格须为完整矩形，每格的对角线方向一致。
+      </p>
+      <p>
+        ⑤ 压缩保留原文件格式，STL 统一保存为二进制。含切片设置或材料扩展的 3MF
+        不支持直接压缩。请在切片软件中复核尺寸与细节。
+      </p>
+      <p>转换、压缩和预览选项自动保存在本浏览器。源文件单位按格式记忆。模型、零件选择和处理结果不会保存。</p>
+      <p>计算由浏览器完成。大模型可能占用数倍于文件大小的内存，内存不足时请拆分模型。</p>
+    </dialog>
+    <script>
+      if (location.protocol === 'file:')
+        document.getElementById('status').textContent =
+          '此工具需要使用 HTTP 本地预览服务或在线站点打开，无法通过双击 HTML 运行。';
+    </script>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
