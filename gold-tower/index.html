@@ -29,15 +29,32 @@
     footer button:active, footer button[data-key=drop] { background:#ffe28b }
     footer button:active img, footer button[data-key=drop] img { filter:none }
     footer button:disabled { opacity:.65 }
-    #swap { width:clamp(73px,22vw,96px); aspect-ratio:auto; height:60px; border-radius:8px; border-color:#88decd; background:#102120f7; gap:4px }
-    #swap img { width:16px; height:16px }
-    #swap:disabled { border-color:#777 }
-    #swap:disabled img { visibility:hidden }
-    #preview { display:grid; gap:1px; width:40px; justify-content:center }
-    #preview i { width:9px; height:9px; background:#91e7d6; border-radius:1px }
-    #bonus { position:fixed; bottom:calc(100px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%);
-      white-space:nowrap; text-align:center; color:#ffeaad; text-shadow:0 1px 5px black; font-weight:700;
-      background:#111e; padding:6px 14px; pointer-events:none; border-radius:6px }
+    #hold { width:clamp(64px,20vw,86px); height:60px; aspect-ratio:auto; border-radius:12px; color:#93ebd9;
+      border-color:#589d90; background:#0b201d; flex-direction:column; gap:3px; font-size:12px }
+    #tray { position:fixed; bottom:calc(max(18px,env(safe-area-inset-bottom)) + 77px); left:50%; transform:translateX(-50%);
+      width:min(94%,420px); display:grid; gap:8px; pointer-events:none; font-size:13px }
+    #stats,#queue,#turn { display:flex; align-items:center; justify-content:space-between; gap:6px }
+    #stats,#turn { background:#100e0bee; border:1px solid #ffe39c38; border-radius:12px; padding:3px 9px }
+    #stats { min-height:54px }
+    #queue { color:#89aeaa }
+    #swap { gap:6px; padding:2px 7px; background:#13302d; border-radius:8px; color:#94f5de }
+    #swap img { width:15px; height:15px }
+    #tray button:disabled,#hold:disabled { opacity:.6 }
+    .mini { display:grid; gap:1px; width:32px; min-height:30px; place-content:center }
+    .mini i { width:7px; height:7px; background:currentColor; border-radius:1px }
+    #status { text-align:right; color:#ffe8a3; line-height:1.55 }
+    #safety { color:#c1b9a8; font-size:12px }
+    #safety.warn,#hint.warn { color:#ff8771; font-weight:bold }
+    #hint,#bonus { margin:auto; background:#100e0bf2; border-radius:8px; padding:6px 12px; color:#9ff4de; text-align:center }
+    #bonus { color:#ffdf88; font-size:16px; font-weight:bold }
+    #turn { padding:0 3px }
+    #turn button { color:#ffdf88; font-size:13px; padding:0 6px; white-space:nowrap }
+    #turn #map { flex:1; gap:1px; padding:0; touch-action:none }
+    #map i { flex:1; min-width:0; background:#544c3c; height:4px; border-radius:1px; pointer-events:none }
+    #map .open { background:#6ccdbc }
+    #map .here { background:#ffdc74; min-height:20px }
+    #help { padding:0 18px; line-height:1.65; text-align:left; color:#cac5b9; font-size:13px }
+    #progress { white-space:pre-line; line-height:1.7 }
     button:hover,a:hover { color:#ffdf88 }
     button:active { transform:scale(.96) }
     dialog { padding:0; color:white; margin:auto; background:#10100ff7; border:1px solid #ffe39644;
@@ -51,12 +68,43 @@
     #list button[aria-current=true] { color:#ffe398; background:#ffe39810 }
     #list small { margin-left:auto }
     #error { position:fixed; inset:40% 10%; text-align:center }
-    @media (max-height:520px) and (orientation:landscape) {
+    @media (min-aspect-ratio: 13/10) {
+      #tray { left:2%; transform:none; bottom:50%; translate:0 50%; width:min(300px,23vw) }
+      #stats { flex-wrap:wrap; justify-content:center }
+      #status { text-align:center }
+      #turn { flex-wrap:wrap; gap:0 }
+      #turn #map { flex-basis:100%; order:-1 }
+      #turn button { min-height:34px }
+      #hint,#bonus { padding:5px }
+    }
+    @media (max-height:520px) and (min-aspect-ratio:13/10) {
       header { width:96%; align-items:flex-start }
       footer { width:95%; bottom:8px }
       footer button { width:46px }
-      #swap { width:74px; height:48px }
-      #bonus { bottom:64px }
+      #hold { height:48px; gap:0 }
+      #tray { gap:3px; width:26vw; left:1% }
+      #stats { gap:0; padding:1px }
+      #status { font-size:12px; line-height:1.25 }
+    }
+    @media (max-width:360px), (max-height:520px) {
+      header { gap:1px }
+      #stage { font-size:12px }
+      #queue { gap:2px }
+      #swap { padding:2px 4px }
+      .mini { width:27px; min-height:27px }
+      .mini i { width:6px; height:6px }
+    }
+    @media (min-aspect-ratio:13/10) and (max-width:740px) {
+      #queue { flex-wrap:wrap; justify-content:center }
+      #queue #swap { width:100%; min-height:32px }
+      #tray { width:23vw; gap:2px }
+      #turn button { padding:0 2px }
+    }
+    @media (max-width:340px) {
+      #stats { padding:2px 4px }
+      #moves { font-size:12px }
+      #queue { gap:1px }
+      #swap { gap:4px }
     }
   </style>
 </head>
@@ -71,9 +119,26 @@
     <div id="points"><small>得分</small><span>0</span></div>
     <button id="sound" title="开启音效" aria-label="开启音效"><img src="vendor/volume-off.svg" alt=""></button>
   </header>
-  <div id="bonus" hidden></div>
+  <aside id="tray">
+    <div id="bonus" hidden></div>
+    <div id="hint" aria-live="polite" hidden></div>
+    <div id="turn" hidden>
+      <button data-key="prev" title="转到上一面 (Q)">‹ 转塔</button>
+      <button id="map" title="点按选择落点，青色为缺口" aria-label="转塔到指定位置"></button>
+      <button data-key="next" title="转到下一面 (E)">转塔 ›</button>
+    </div>
+    <div id="stats">
+      <div id="queue">
+        <button id="swap" data-key="swap" title="交换下一块 (C)" aria-label="交换下一块">
+          下一块<span class="mini"></span><img src="vendor/arrow-left-right.svg" alt="">
+        </button>
+        <span class="mini"></span><span class="mini"></span>
+      </div>
+      <div id="status"><div id="moves"></div><div id="safety"></div></div>
+    </div>
+  </aside>
   <footer>
-    <button id="swap" data-key="swap" title="交换下一块" aria-label="交换下一块"><span id="preview"></span><img src="vendor/arrow-left-right.svg" alt=""></button>
+    <button id="hold" data-key="hold" title="暂存或取回 (H)" aria-label="暂存或取回"><span class="mini">＋</span>暂存</button>
     <button data-key="left" title="左移" aria-label="左移"><img src="vendor/arrow-left.svg" alt=""></button>
     <button data-key="right" title="右移" aria-label="右移"><img src="vendor/arrow-right.svg" alt=""></button>
     <button data-key="rotate" title="旋转" aria-label="旋转"><img src="vendor/rotate-cw.svg" alt=""></button>
@@ -84,6 +149,7 @@
     <p id="progress"></p>
     <div id="list" hidden></div>
     <div id="options">
+      <p id="help">横滑移动，轻点旋转，下滑速降。键盘用 ← → 移动，↑ 旋转，↓ 或空格速降。青色亮圈可直接消除，落定并连消后，越过红线就会失败。<br>交换下一块（C）与暂存或取回（H）每块共用一次机会，换块保留高度。第 3 关起横滑转塔，按 Q / E 换面，或点选色条上的青色缺口。<br>每圈 100 分，多圈和连消另加分。每落一块记一步，通关时比目标每少一步奖励 30 分。</p>
       <button id="advance"><img src="vendor/trophy.svg" alt="">下一关</button>
       <button id="resume"><img src="vendor/play.svg" alt=""><span>继续游戏</span></button>
       <button id="restart"><img src="vendor/rotate-ccw.svg" alt="">重新开始</button>

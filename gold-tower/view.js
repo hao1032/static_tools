@@ -11,13 +11,16 @@ function createView(canvas) {
   let visibleRows;
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
-    const scale = Math.min(w/720, h/950);
+    const sidePanel = w/h>=1.3;
+    const scale = Math.min(w/720, sidePanel?h/980:Math.max(h*.5,h-185)/790);
+
     const focal = scale * 3030;
     camera.aspect = w/h;
     camera.fov = THREE.MathUtils.radToDeg(2*Math.atan(h/(2*focal)));
     camera.updateProjectionMatrix();
-    // Keep the lip at the same height on extra tall displays.
-    camera.projectionMatrix.elements[9] = (scale*950/h - 1) * .70;
+    // Keep the spawn and landing area between the HUD and the controls.
+    camera.projectionMatrix.elements[9] = sidePanel ? Math.min(.12,80/h) :
+      Math.max((scale*950/h-1)*.70, (scale*866+106)/h-1);
     visibleRows = Math.ceil(h / (scale*26)) + 8;
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2, 1700 / Math.max(w,h)));
     renderer.setSize(w,h,false);
@@ -31,12 +34,18 @@ function createView(canvas) {
   for (let i=0; i<pos.count; i++) {
     pos.setX(i,pos.getX(i)*(1+(pos.getZ(i)-.5)/radius));
   }
+  const capacity=Tower.count*(Math.max(...Tower.levels.map(l=>l.depth))+10);
+  const accent=new THREE.InstancedBufferAttribute(new Float32Array(capacity),1);
+  wedge.setAttribute('accent',accent);
   const material = new THREE.ShaderMaterial({
     vertexShader:`
+      attribute float accent;
       varying vec2 vUv;
       varying vec3 face;
       varying vec3 loc;
+      varying float tint;
       void main(){
+        tint=accent;
         vUv=uv;
         face=normal;
         vec4 p=instanceMatrix*vec4(position,1.);
@@ -47,6 +56,7 @@ function createView(canvas) {
       varying vec2 vUv;
       varying vec3 face;
       varying vec3 loc;
+      varying float tint;
       void main(){
         vec2 p=vUv-.5;
         float r=length(p);
@@ -81,6 +91,9 @@ function createView(canvas) {
           c*=.84+.2*vUv.y;
           c*=.7+.3*smoothstep(0.,.062,.5-abs(p.y));
         }
+        if(tint>1.5) c=mix(c,vec3(1.,.70,.10),.56);
+        else if(tint>.5) c=mix(c,vec3(.08,1.,.87),.62);
+        else if(tint<-.5) c=mix(c,vec3(1.,.2,.10),.66);
         gl_FragColor=vec4(c,1.);
       }`
   });
@@ -91,7 +104,15 @@ function createView(canvas) {
     scene.add(mesh);
     return mesh;
   }
-  const tower = instances(wedge, material, Tower.count*(Math.max(...Tower.levels.map(l=>l.depth))+10));
+  const tower = instances(wedge, material, capacity);
+  const arc=Array.from({length:101},(_,i)=>{
+    const a=(i/100-.5)*2.85;
+    return new THREE.Vector3(Math.sin(a)*radius,0,Math.cos(a)*radius);
+  });
+  const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints(arc),
+    new THREE.LineDashedMaterial({color:0xff625c,dashSize:.34,gapSize:.18,transparent:true}));
+  line.computeLineDistances();
+  scene.add(line);
   // A dark fluted plinth marks the floor of the last playable ring.
   const base = new THREE.Mesh(new THREE.CylinderGeometry(radius+.12,radius+.12,34,120),
     new THREE.ShaderMaterial({
@@ -152,12 +173,17 @@ function createView(canvas) {
         color:gold[Math.floor(rand()*gold.length)]});
     }
   }
-  function draw(blocks, piece, offset, dt, showGuide, depth) {
+  let rotation=0;
+  function draw(blocks, piece, offset, dt, showGuide, depth, turn, boundary) {
+    rotation+=Tower.wrap(turn-rotation)*(1-Math.exp(-dt*20));
+    line.position.y=offset-boundary+.5;
+    line.visible=showGuide;
+    line.material.opacity=piece?.danger ? 1 : .8;
     base.position.y=offset-depth+.5-17;
     tower.count=0;
     guide.count=0;
     function put(x,y,mesh=tower) {
-      const theta=x*angle;
+      const theta=(x-rotation)*angle;
       dummy.position.set(Math.sin(theta)*(radius-.5),offset-y,Math.cos(theta)*(radius-.5));
       dummy.rotation.set(0,theta,0);
       dummy.updateMatrix();
@@ -165,9 +191,18 @@ function createView(canvas) {
     }
     dummy.scale.set(1,1,1);
     for(const b of blocks) {
-      if (!b.burst && b.y-offset < visibleRows-10) put(b.x,b.drawY ?? b.y);
+      if(b.burst || b.y-offset>=visibleRows-10) continue;
+      const moving=b.drawY!=null && b.drawY!==b.y;
+      const clear=showGuide && piece.direct.includes(b.y);
+      accent.setX(tower.count,clear?1:moving?2:showGuide && piece.danger && b.y<=boundary+1?-1:0);
+      put(b.x,b.drawY ?? b.y);
     }
-    if(piece) for(const b of piece.cells) put(piece.drawX+b.x,piece.y+b.y);
+    // Keep the active block in front as its destination rotates into view.
+    if(piece) for(const b of piece.cells) {
+      accent.setX(tower.count,showGuide && piece.danger?-1:2);
+      put(piece.drawX+b.x+rotation-turn,piece.y+b.y);
+    }
+    accent.needsUpdate=true;
     if(showGuide && piece.y<piece.limit-.5) {
       dummy.scale.setScalar(.96);
       for(const b of piece.cells) put(piece.x+b.x,piece.limit+b.y,guide);
@@ -196,5 +231,5 @@ function createView(canvas) {
     if(shards.instanceColor) shards.instanceColor.needsUpdate=true;
     renderer.render(scene,camera);
   }
-  return {draw, explode, reset:()=>particles.length=0};
+  return {draw, explode, reset:()=>{particles.length=rotation=0;}};
 }

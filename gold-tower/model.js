@@ -1,12 +1,12 @@
 const Tower = (() => {
-  // Rows increase downwards. Only the front arc is open to falling pieces.
+  // Rows increase downwards. Later levels open the whole circumference.
   const count = 60, edge = 7;
   const levels = [
-    {name:'入门', depth:12, speed:1.15, types:11, margin:6},
-    {name:'进阶', depth:20, speed:1.55, types:14, margin:5},
-    {name:'挑战', depth:30, speed:1.95, types:17, margin:5},
-    {name:'高手', depth:40, speed:2.35, types:19, margin:4},
-    {name:'大师', depth:53, speed:2.8, types:21, margin:4}
+    {name:'入门', theme:'中央直槽', depth:12, speed:1.1, types:11, margin:6, faces:[0]},
+    {name:'进阶', theme:'阶梯连消', depth:20, speed:1.4, types:14, margin:6, faces:[0]},
+    {name:'挑战', theme:'双面转塔', depth:30, speed:1.4, types:14, margin:6, faces:[0,30]},
+    {name:'高手', theme:'交错深井', depth:40, speed:1.7, types:19, margin:5, faces:[0,30]},
+    {name:'大师', theme:'三面合围', depth:53, speed:1.95, types:21, margin:5, faces:[0,20,40]}
   ];
   const patterns = [
     ['11','10','10'], ['11','11'], ['111','010'], ['1','1','1','1'],
@@ -17,23 +17,31 @@ const Tower = (() => {
     ['110','011','010'], ['111','001','001','001']
   ];
 
-  // Each pair is an inclusive opening in the front wall.
-  const mouth = [[-7,7],[-6,6],[-3,4],[-2,3],[0,2],[0],[0]];
+  // Inclusive openings relative to each face. Stagger the deeper shafts.
   const paths = [
-    [[-2,1],[-2,0],[-2],[-2],[0,2]],
-    [[-3,2],[-3,0],[-3,-2],[-3],[-3,3],[1,3],[2,3],[3],[3]],
-    [[-4,2],[-4,-2],[-3,-1],[-2,1],[0,1],[1,4],[2,4],[3],[2,3],[0,2]],
-    [[-4,4],[-4,2],[-3,-1],[-2,2],[1,4],[2,4],[2,3],[-2,3],[-3,1],[-4,-2]],
-    [[-5,4],[-5,3],[-4,0],[-4,-2],[-3,2],[0,3],[1,5],[3,5],[2,4],[-1,4],[-3,1],[-3,0]]
+    [[-4,4],[-4,3],[-3,3],[-2,3],[0,2],[0],[0],[-2,1],[-2,0],[-2],[-2],[0,2]],
+    [[-5,5],[-4,4],[-3,3],[-2,2],[-1,1],[0],[0,3],[1,3],[2,3],[3]],
+    [[-3,3],[-2,2],[-1,1],[0],[0],[-2,2],[-2,0],[-2],[-2,-1],[0]],
+    [[-4,3],[-3,2],[-3,-1],[-2,1],[0,2],[1,2],[2],[1,3],[0,1],[-2,0],[-2]],
+    [[-3,3],[-2,2],[-1,1],[0],[0,1],[1,2],[2],[0,2],[-1,0],[-2,-1],[-2]]
   ];
+  const wrap=x=>((x+count/2)%count+count)%count-count/2;
   function build(level=0) {
-    const blocks = [], path=paths[level];
-    for(let y=0; y<levels[level].depth; y++) {
-      const k=y-mouth.length;
-      let [a,b=a]=mouth[y] || path[k%path.length];
-      if(k>=0 && Math.floor(k/path.length)%2) [a,b]=[-b,-a];
-      for(let x=-count/2; x<count/2; x++) {
-        if(x<a || x>b || (y===1 && (x===-2 || x===4))) blocks.push({x,y});
+    const blocks=[], path=paths[level], {depth,faces}=levels[level];
+    for(let y=0;y<depth;y++) {
+      const openings=new Set();
+      faces.forEach((center,i)=>{
+        // Leave one main shaft per band. The lip and connecting seams
+        // require filling gaps on multiple sides of the same ring.
+        const band=Math.floor(y/5);
+        if(y>=2 && y%5!==0 && i!==band%faces.length) return;
+        const [a,b=a]=path[y%path.length];
+        const sign=(Math.floor(y/path.length)+i)%2 ? -1 : 1;
+        for(let x=a;x<=b;x++) openings.add(wrap(center+sign*x));
+      });
+      if(level===0 && y===1) openings.delete(-2);
+      for(let x=-count/2;x<count/2;x++) {
+        if(!openings.has(x)) blocks.push({x,y});
       }
     }
     return blocks;
@@ -53,9 +61,8 @@ const Tower = (() => {
 
   function createBag(level,random=Math.random) {
     const size=levels[level].types;
-    let bag=[], last, draws=0;
-    return (remaining=Infinity) => {
-      if(remaining<=5 && ++draws%2===1) return shape(['1']);
+    let bag=[], last;
+    return () => {
       if(!bag.length) {
         bag=patterns.slice(0,size);
         for(let i=bag.length-1;i>0;i--) {
@@ -73,11 +80,11 @@ const Tower = (() => {
     };
   }
 
-  function landing(blocks,cells,x,y,depth) {
+  function landing(blocks,cells,x,y,depth,circular=false) {
     let limit=depth;
     for(const c of cells) {
-      const column=x+c.x;
-      if(Math.abs(column)>edge) return -Infinity;
+      const column=wrap(x+c.x);
+      if(!circular && Math.abs(x+c.x)>edge) return -Infinity;
       limit=Math.min(limit,depth-1-c.y);
       for(const b of blocks) {
         if(b.x===column && b.y>=y+c.y) limit=Math.min(limit,b.y-1-c.y);
@@ -85,10 +92,12 @@ const Tower = (() => {
     }
     return limit;
   }
-  function full(blocks) {
+  function full(blocks,remaining=Infinity) {
+    if(remaining<=0) return [];
     const rows=new Map();
     for(const {y} of blocks) rows.set(y,(rows.get(y)||0)+1);
-    return [...rows.keys()].filter(y=>rows.get(y)===count);
+    // A complete ring above the original lip can form on a rotating tower.
+    return [...rows.keys()].filter(y=>rows.get(y)===count).sort((a,b)=>b-a).slice(0,remaining);
   }
 
   function collapse(blocks,rows,depth) {
@@ -104,37 +113,71 @@ const Tower = (() => {
     return kept;
   }
 
-  // Use the same collision rules for the attract mode and real play.
-  function bestMove(blocks,cells,depth) {
-    const top=Array(edge*2+1).fill(depth), missing=Array(depth).fill(count);
+  function placed(cells,x,y) {
+    return cells.map(c=>({x:wrap(x+c.x),y:y+c.y}));
+  }
+
+  // Simulate only on changes to the landing position, never mutate the live tower.
+  function forecast(blocks,cells,x,y,depth,remaining=depth) {
+    let board=blocks.concat(placed(cells,x,y));
+    const direct=full(board,remaining);
+    let total=0, rows=direct;
+    if(rows.length) board=board.map(({x,y})=>({x,y}));
+    while(rows.length) {
+      total+=rows.length;
+      board=collapse(board,rows,depth);
+      rows=full(board,remaining-total);
+    }
+    return {direct,total,highest:Math.min(...board.map(b=>b.y))};
+  }
+
+  function clearScore(lines,chain) {
+    return 100*lines+25*(lines-1)+15*Math.min(chain-1,5)*lines;
+  }
+
+  function moveTarget(level,blocks) {
+    const {depth,types}=levels[level];
+    const mean=patterns.slice(0,types).reduce((n,p)=>n+shape(p).length,0)/types;
+    return Math.ceil((depth*count-blocks.length)/mean)+6;
+  }
+
+  function planMove(blocks,current,next,depth,circular=false,origin=0) {
+    const top=Array(count).fill(depth), missing=Array(depth).fill(count);
     for(const b of blocks) {
-      if(Math.abs(b.x)<=edge) top[b.x+edge]=Math.min(top[b.x+edge],b.y);
+      const i=b.x+count/2;
+      top[i]=Math.min(top[i],b.y);
       if(b.y>=0) missing[b.y]--;
     }
-    let best;
-    for(let turn=0;turn<4;turn++) {
-      for(let x=-edge;x<=edge-Math.max(...cells.map(c=>c.x));x++) {
-        const y=Math.min(...cells.map(c=>top[x+c.x+edge]-c.y-1));
-        const heights=top.slice(), holes=missing.slice();
-        let lines=0;
-        for(const c of cells) {
-          const i=x+c.x+edge;
-          heights[i]=Math.min(heights[i],y+c.y);
-          if(y+c.y>=0 && --holes[y+c.y]===0) lines++;
+    function bestMove(cells) {
+      let best;
+      for(let turn=0;turn<4;turn++) {
+        const width=Math.max(...cells.map(c=>c.x));
+        const first=circular?-count/2:-edge, last=circular?count/2-1:edge-width;
+        for(let x=first;x<=last;x++) {
+          const column=c=>wrap(x+c.x)+count/2;
+          const y=Math.min(...cells.map(c=>top[column(c)]-c.y-1));
+          const heights=top.slice(), holes=missing.slice();
+          let lines=0, spaces=-cells.length;
+          for(const c of cells) {
+            const i=column(c);
+            const height=Math.min(heights[i],y+c.y);
+            spaces+=heights[i]-height;
+            heights[i]=height;
+            if(y+c.y>=0 && --holes[y+c.y]===0) lines++;
+          }
+          const score=lines*20+y-spaces*7+Math.min(...heights)*2;
+          const distance=Math.abs(wrap(x-origin));
+          if(!best || score>best.score || (score===best.score && distance<best.distance))
+            best={x,cells,score,distance};
         }
-        const spaces=top.reduce((n,h,i)=>n+h-heights[i],0)-cells.length;
-        const score=lines*20+y-spaces*7+Math.min(...heights)*2;
-        if(!best || score>best.score) best={x,cells,score};
+        cells=rotate(cells);
       }
-      cells=rotate(cells);
+      return best;
     }
-    return best;
-  }
-  function planMove(blocks,current,next,depth) {
-    const first=bestMove(blocks,current,depth);
-    const alternative=bestMove(blocks,next,depth);
+    const first=bestMove(current), alternative=bestMove(next);
     return alternative.score>first.score+2 ? {...alternative,swap:true} : first;
   }
-  return {build,count,edge,levels,patterns,shape,rotate,landing,full,collapse,createBag,planMove};
+  return {build,count,edge,levels,patterns,shape,rotate,landing,full,collapse,createBag,planMove,
+    wrap,placed,forecast,clearScore,moveTarget};
 })();
 if(typeof module!=='undefined') module.exports=Tower;
