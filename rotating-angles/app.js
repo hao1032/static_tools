@@ -56,7 +56,10 @@ function protractor() {
 const scale = protractor();
 
 function diagram(c, focus, progress = 1) {
-  const { d, m, n, dom, mon, aod } = angles(c);
+  const { d, m, n } = angles(c);
+  // 射线平滑移动，读数按滑块的 1° 刻度统一取值，再算各角的一半。
+  const reading = angles(Math.round(c));
+  const { dom, mon, aod } = reading;
   const mini = focus === 'mini';
   const size = mini ? 36 : 30;
   const practice = focus === 'live';
@@ -86,13 +89,14 @@ function diagram(c, focus, progress = 1) {
   if (focus === 'm' || focus === 'n') {
     const left = focus === 'm';
     const [from, middle, to, color] = left ? [150, m, c, blue] : [0, n, d, purple];
-    mark(from, middle, 113, color, from - middle > 0 ? from - middle : middle - from, 85, 0, .13);
-    mark(middle, to, 113, color, Math.abs(to - middle), 85, 1, .07);
-    if (c > 0) mark(0, c, 148, ink, c, 120, 2);
+    const half = left ? 150 - reading.m : reading.n;
+    mark(from, middle, 113, color, half, 85, 0, .13);
+    mark(middle, to, 113, color, half, 85, 1, .07);
+    if (c > 0) mark(0, c, 175, ink, reading.c, 146, 2);
   }
   if (focus === 'parts' || focus === 'halves') {
-    mark(150, m, 143, blue, 150 - m, 114, 0, .1);
-    mark(0, n, 143, purple, n, 114, 1, .1);
+    mark(150, m, 143, blue, 150 - reading.m, 114, 0, .1);
+    mark(0, n, 143, purple, reading.n, 114, 1, .1);
     if (focus === 'parts') mark(m, n, 143, orange, mon, 114, 2, .22);
   }
   if (focus === 'overlap') {
@@ -106,7 +110,7 @@ function diagram(c, focus, progress = 1) {
     }
   }
   if (split) {
-    mark(m, c, 127, blue, m - c, 107, 1, .07);
+    mark(m, c, 127, blue, reading.m - reading.c, 107, 1, .07);
     mark(150, d, 147, ink, aod, 117, 2, .07);
   }
   if (delta && dom > 0) {
@@ -134,12 +138,20 @@ const step = () => steps[index];
 
 function draw(value, progress = 1) {
   x = clamp(value);
-  const { c, d, m, n, mon, dom, aod } = angles(x);
+  const reading = angles(Math.round(x));
+  const { c, d, m, n, mon, dom, aod } = reading;
   const focus = exploring ? 'live' : step().focus;
-  scene.innerHTML = diagram(c, focus, progress);
+  scene.innerHTML = diagram(x, focus, progress);
   scene.setAttribute('aria-label', `∠AOB 为 150°，∠COD 为 60°，∠BOC 为 ${deg(c)}，∠AOM 为 ${deg(150-m)}，∠BON 为 ${deg(n)}，∠MON 为 ${deg(mon)}，∠DOM 为 ${deg(dom)}`);
   $('angle').value = c;
   $('value').textContent = deg(c);
+  if (!exploring && typeof step().math === 'function') {
+    const formula = $('formula');
+    if (formula.dataset.angle !== String(c)) {
+      formula.innerHTML = step().math(reading);
+      formula.dataset.angle = c;
+    }
+  }
   if (exploring) {
     $('mon').textContent = deg(mon);
     $('dom').textContent = deg(dom);
@@ -157,7 +169,15 @@ function draw(value, progress = 1) {
   if (focus === 'compare') {
     document.querySelectorAll('#cases button').forEach(btn => btn.setAttribute('aria-pressed', +btn.dataset.angle === c));
   }
-  $('caption').textContent = exploring || focus === 'cross' || focus === 'compare' ? sideText(d, m) : step().caption;
+  let caption = step().caption;
+  if (exploring || focus === 'cross' || focus === 'compare' || (focus === 'target' && dom !== 9)) {
+    caption = sideText(d, m);
+  } else if (focus === 'paper' && step().path.at(-1) === 0 && c > 0) {
+    caption = '向下转动纸板，直到 OC 与 OB 重合';
+  } else if ((focus === 'outside' || focus === 'inside') && dom === 0) {
+    caption = sideText(d, m);
+  }
+  $('caption').textContent = caption;
 }
 
 function sideText(d, m) {
@@ -208,6 +228,7 @@ $('animate').onclick = () => {
   if (frame) {
     cancelAnimationFrame(frame);
     frame = 0;
+    if (route.length > 1) draw(Math.round(x));
     playLabel();
   } else if (elapsed && elapsed < duration) {
     animate(route, true);
@@ -229,6 +250,10 @@ function stopReading() {
 
 $('speak').onclick = () => {
   if (voice) return stopReading();
+  if (frame && typeof step().math === 'function') {
+    stop();
+    draw(step().path.at(-1));
+  }
   const words = [...$('lesson').querySelectorAll('h2, p, .math, .tip')]
     .map(el => el.innerText).join('。').replace(/。+/g, '。')
     .replace(/∠/g, '角').replace(/°/g, '度').replace(/=/g, '等于')
@@ -281,11 +306,15 @@ function showStep(number, autoplay = true) {
   } else if (lesson.focus === 'compare') {
     extra = `<div id="cases" class="choices"><button data-angle="12">纸板外 · 78°</button><button data-angle="48">纸板内 · 42°</button></div>`;
   }
+  const math = typeof lesson.math === 'string' ? lesson.math : '';
   $('lesson').innerHTML = `<h2>${lesson.title}</h2><p>${lesson.text}</p>${extra}
-    <div class="math">${lesson.math}</div><div class="tip">${icon('bulb')}<div>${lesson.tip}</div></div>`;
-  draw(lesson.path.at(-1));
-  if (autoplay && !reducedMotion.matches) animate(lesson.path);
-  if (autoplay && scene.getBoundingClientRect().top < 56) {
+    <div class="math" id="formula" aria-live="off">${math}</div><div class="tip">${icon('bulb')}<div>${lesson.tip}</div></div>`;
+  if (autoplay && !reducedMotion.matches) {
+    draw(lesson.path[0], lesson.path.length === 1 ? 0 : 1);
+    animate(lesson.path);
+  } else draw(lesson.path.at(-1));
+  if (autoplay && (scene.getBoundingClientRect().top < 56 ||
+      (innerWidth <= 800 && $('next').getBoundingClientRect().bottom > innerHeight))) {
     document.querySelector('.workspace').scrollIntoView({ block: 'start' });
   }
 }
@@ -327,6 +356,9 @@ $('presets').onclick = $('lesson').onclick = event => {
   const button = event.target.closest('[data-angle]');
   if (!button) return;
   const target = +button.dataset.angle;
+  if (scene.getBoundingClientRect().top < 56) {
+    document.querySelector('.workspace').scrollIntoView({ block: 'start' });
+  }
   if (reducedMotion.matches || x === target) {
     stop();
     draw(target);
