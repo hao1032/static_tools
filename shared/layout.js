@@ -35,7 +35,7 @@
     diamond:'M12 2 2 12l10 10 10-10zM12 8l4 4-4 4-4-4z',
   };
   function icon(name) {
-    return `<svg class="lab-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[name]}"/></svg>`;
+    return `<svg class="lab-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[name] || paths.help}"/></svg>`;
   }
   const category = { 工具:'tool', 游戏:'game', 教育:'edu', 七年级数学:'edu' }[cat];
   const link = key => `<a href="/#${key}" data-section="${key}">${icon(key)}${sections[key]}</a>`;
@@ -62,11 +62,9 @@
   }
   script.replaceWith(nav);
   window.Lab = {icon, sections};
-  const decorateIcons = root => root.querySelectorAll?.('[data-icon]').forEach(el => {
-    el.replaceWith(icon(el.dataset.icon || 'help'));
+  document.addEventListener('DOMContentLoaded', () => {
+    for (const el of document.querySelectorAll('[data-icon]')) {
+      el.outerHTML = icon(el.dataset.icon);
+    }
   });
-  decorateIcons(document);
-  new MutationObserver(records => records.forEach(record => record.addedNodes.forEach(node => {
-    if (node.nodeType === 1) decorateIcons(node);
-  }))).observe(document.body, { childList: true, subtree: true });
 })();

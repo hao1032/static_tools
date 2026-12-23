@@ -677,7 +677,7 @@
           <span class="wl-meaning">${w.meaning}</span>
         </div>
         <span class="wl-tick">✓</span>
-        <button class="wl-play" type="button" aria-label="播放"><span data-icon="sound" aria-hidden="true"></span></button>
+        <button class="wl-play" type="button" aria-label="播放">${window.Lab.icon('sound')}</button>
       </div>`;
     }).join('');
     $('wordList').innerHTML = html;

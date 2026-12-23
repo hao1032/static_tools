@@ -1,23 +1,13 @@
 .home { --topbar-h:66px }
-.sky { position:relative; height:clamp(222px,16vw,274px); background:#241950; isolation:isolate; color:white }
+.sky { position:relative; height:164px; background:#241950; isolation:isolate; color:white }
 #landscape { position:absolute; inset:0; width:100%; height:100%; z-index:-1; image-rendering:pixelated }
 .home .site-topbar { background:none; position:relative }
 .home .lab-nav,.shelf { width:var(--shelf); margin:auto; padding:0 }
 .home .lab-brand { font-size:22px }
 .home .lab-actions a { color:white; font-weight:550; text-shadow:0 1px 6px #291358 }
 .home .lab-actions a[aria-current] { color:#ffdf84 }
-.sky h1 { font-size:clamp(30px,2.45vw,42px); margin:clamp(12px,1.1vw,23px) 0 18px; letter-spacing:1px; font-weight:800 }
+.sky h1 { font-size:34px; margin:26px 0 0; letter-spacing:1px; font-weight:800 }
 .sky h1 span { color:#ffc773 }
-.search {
-  display:flex; align-items:center; background:#fff; color:#7c809a; gap:12px;
-  width:min(38vw,610px); height:46px; border-radius:12px; padding:0 14px 0 17px;
-  box-shadow:0 6px 20px #14104e24; font-size:16px;
-}
-.search:focus-within { box-shadow:0 0 0 4px #c7bbff66 }
-.search input { border:none; outline:none; padding:0; flex:1; height:100%; color:var(--text); font-size:15px }
-.search input::placeholder { color:#858aa1 }
-.search kbd { border:1px solid var(--border); background:#f7f7fb; border-radius:5px; padding:2px 7px; font:14px var(--font-mono) }
-.search:has(input:not(:placeholder-shown)) kbd { display:none }
 .toolbar,.toolbar nav,.toolbar a,.toolbar button,#view,.entry h2,#results { display:flex; align-items:center }
 .toolbar { gap:20px; padding:24px 0 20px }
 .toolbar nav { gap:8px; margin-right:auto }

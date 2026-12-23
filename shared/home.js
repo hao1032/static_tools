@@ -1,7 +1,7 @@
 import { preview } from './previews.js';
 
 const { icon, sections } = window.Lab;
-// Directory, title, summary, glyph, accent, backdrop, additional search terms.
+// Directory, title, summary, glyph, accent, backdrop, optional tags.
 const groups = {
   tool: [
     ['icons-generator','ICO 文字图标','组合文字和图层，导出多尺寸图标','type','7144db','e9e1ff','生成器 favicon'],
@@ -42,12 +42,8 @@ const groups = {
   ],
 };
 const items = Object.entries(groups).flatMap(([category,rows]) =>
-  rows.map(([id,title,summary,glyph,ink,wash,tags=''])=>({
-    id,title,summary,glyph,ink,wash,category,
-    terms:[title,summary,id,sections[category],tags].join(' ').toLowerCase()
-  })));
+  rows.map(([id,title,summary,glyph,ink,wash])=>({ id,title,summary,glyph,ink,wash,category })));
 const $ = selector => document.querySelector(selector);
-const query = $('#query');
 const grid = $('#grid');
 const results = $('#results');
 const random = $('#random');
@@ -61,7 +57,6 @@ let saved = new Set(read('saved',[]));
 let visible = [];
 const keys = Object.keys(sections);
 const section = () => keys.find(k => '#' + k === location.hash) || 'all';
-$('.search').insertAdjacentHTML('afterbegin',icon('search'));
 random.insertAdjacentHTML('afterbegin',icon('random'));
 $('#categories').innerHTML = ['all',...Object.keys(groups)].map(key =>
   `<a href="#${key}" data-section="${key}">${icon(key)}${sections[key]}<span>${groups[key]?.length ?? items.length}</span></a>`
@@ -81,20 +76,19 @@ $('#view').onclick = event => {
 function render() {
   const key = section();
   const recent = read('recent',[]);
-  const words = query.value.trim().toLowerCase().split(/\s+/);
   for (const a of document.querySelectorAll('[data-section]')) {
     if (a.dataset.section === key) a.setAttribute('aria-current','page');
     else a.removeAttribute('aria-current');
   }
-  visible = items.filter(({category,id,terms}) =>
+  visible = items.filter(({category,id}) =>
     (key === 'all' || category === key || (key === 'saved' && saved.has(id)) || (key === 'recent' && recent.includes(id)))
-    && words.every(word => terms.includes(word)));
+    );
   if (key === 'recent') visible.sort((a,b)=>recent.indexOf(a.id)-recent.indexOf(b.id));
   random.disabled = !visible.length;
   results.replaceChildren();
-  if (key === 'saved' || key === 'recent' || words[0]) {
-    results.textContent = visible.length ? `${sections[key]} · ${visible.length} 项` : words[0] ?
-      '没有匹配的项目，试试其他关键词。' : key === 'saved' ? '点击卡片上的星标即可收藏。' : '还没有打开过项目。';
+  if (key === 'saved' || key === 'recent') {
+    results.textContent = visible.length ? `${sections[key]} · ${visible.length} 项` :
+      key === 'saved' ? '点击卡片上的星标即可收藏。' : '还没有打开过项目。';
     if (key !== 'all') results.insertAdjacentHTML('beforeend','<a href="#all">查看全部</a>');
   }
   grid.innerHTML = visible.map(({id,title,summary,glyph,ink,wash}) => `
@@ -117,13 +111,6 @@ grid.onclick = event => {
   if (section() === 'saved') render();
 };
 random.onclick = () => { if (visible.length) location.href = './' + visible[Math.floor(Math.random()*visible.length)].id + '/'; };
-query.oninput = render;
-document.addEventListener('keydown', event => {
-  if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
-  if (event.key === '/' && document.activeElement !== query) { event.preventDefault(); query.focus(); }
-  else if (document.activeElement === query && event.key === 'Enter') grid.querySelector('a')?.click();
-  else if (event.key === 'Escape') { query.value = ''; query.blur(); render(); }
-});
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0,0); });
 function refresh() { saved = new Set(read('saved',[])); render(); }
 window.addEventListener('pageshow',e => { if (e.persisted) refresh(); });

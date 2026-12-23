@@ -995,7 +995,10 @@ function ambient(dt, t) {
   field.vgeo.attributes.position.needsUpdate = true;
   field.dots.forEach((s, i) => {
     const u = (t * .1 + i / field.dots.length) % 1;
-    field.curve.getPointAt(u, s.position); s.position.y += .15;
+    // Reuse the sampled path so the idle animation stays stable in software-rendered browsers.
+    const sample = field.samples[Math.min(field.samples.length - 1, Math.floor(u * (field.samples.length - 1)))];
+    if (sample) s.position.copy(sample);
+    s.position.y += .15;
     const tw = .5 + .5 * Math.sin(t * 4 + i);
     s.scale.setScalar(.35 + tw * .45);
   });
@@ -2068,10 +2071,12 @@ function step(dt) {
   rings.update(dt); flashes.update(dt); bolts.update(dt);
   updateHUD();
 }
-let last = performance.now();
+let last;
 function frame(now) {
   requestAnimationFrame(frame);
-  const rdt = Math.min(.05, (now - last) / 1000); last = now;
+  // Use the animation clock throughout. The first frame can predate performance.now() at startup.
+  const rdt = Math.min(.05, (now - (last ?? now)) / 1000);
+  last = now;
   if (state.phase === 'menu') {
     cam.tAz += rdt * .1;
     ambient(rdt, state.time += rdt);

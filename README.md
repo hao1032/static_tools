@@ -1,5 +1,7 @@
 一个纯静态在线小工具集合站点。每个工具独占一个文件夹，根目录 `index.html` 作为导航页。
 
+浏览器验收方式记录在 [BROWSER_CHECK.md](BROWSER_CHECK.md)。3D 页面优先使用独立 Chromium 的 CDP 和 SwiftShader 软件渲染检查。
+
 ## 3D 模型转换与压缩（`model-converter/`）
 
 一个工作区内提供格式转换和模型压缩两种模式，浏览器本地计算。通过站点首页进入，或在仓库根目录启动 HTTP 静态服务后访问 `/model-converter/`。页面使用 ES 模块、Web Worker 和 WebAssembly，直接双击 HTML 无法运行。可点击「试用六孔法兰示例」体验。

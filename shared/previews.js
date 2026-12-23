@@ -85,6 +85,41 @@ function field(seed) {
       path('M-11 1V-19L0-25 11-19V1L0 7Z','#253453',c)+path('M-11-19 0-13 11-19 0-25Z',c)+
       rect(-3,-30,6,12,'white')+path(`M0-27l${i===1?-29:24} ${i===1?26:-12}`,'none','#ff7171'))).join('');
 }
+const towerTop = (x,y,color='#62e7ff') => move(x,y,
+  circle(0,0,17,color+'20') + path('M-11 5 0-10 11 5 0 12Z',color) +
+  path('M-7-1 0-18 7-1v10H-7Z','#15243f',color,2) + path('M0-18v-13','none','#fff',2));
+function prismBastion(){
+  const route='M8 98H55V42H120V95H184V42H292';
+  return panel(25,16,250,112,'#0d1d38',6)+repeat(18,i=>path(`M${28+i*14} 20v104M28 ${24+i*6}h244`,'none','#4d8bad22',1))+
+    path(route,'none','#36d9ff38',15)+path(route,'none','#67edff',2)+towerTop(74,83,'#53e7ff')+towerTop(150,78,'#bd8cff')+towerTop(222,81,'#ffbd62')+
+    circle(8,98,4,'#ff6b7e')+circle(292,42,8,'#ff596c')+path('M292 42h-19','none','#ff596c',2)+text(45,29,'PRISM GRID',9,'#8ceaff','start');
+}
+function geoDefensePreview(){
+  return panel(26,12,248,116,'#10243b',7)+repeat(12,i=>path(`M30 ${25+i*9}h240M${38+i*20} 16v108`,'none','#63d7e722',1))+
+    path('M36 108 82 76 130 94 177 40 264 62','none','#f6cf63',7)+towerTop(83,76,'#5de2d0')+towerTop(130,94,'#ff786e')+towerTop(177,40,'#b98cff')+
+    repeat(5,i=>circle(47+i*38,108-i*12,4,['#ff5f76','#ffcf5a','#6bf2d6'][i%3]))+rect(40,19,68,16,'#193952',3)+text(48,30,'WAVE 07',9,'#e8fcff','start')+rect(222,19,39,16,'#203952',3)+text(241,30,'20',10,'#ffcf6b');
+}
+function neonBastionPreview(){
+  return panel(20,10,260,120,'#0b272e',7)+repeat(18,i=>path(`M${30+i*14} 20v100M30 ${22+i*7}h240`,'none','#42cdbd1e',1))+
+    path('M39 99 88 51 145 84 204 37 263 71','none','#42f4c9',2)+
+    [[39,99],[88,51],[145,84],[204,37],[263,71]].map(([x,y],i)=>towerTop(x,y,['#64edcf','#70c9ff','#d89bff','#ffca68','#ff6f8d'][i])).join('')+
+    circle(145,84,7,'#eaffff')+circle(145,84,13,'none')+path('M145 84v-25','none','#fff',2)+text(31,28,'RELAY / CORE',9,'#62f3d3','start');
+}
+function overloadPreview(){
+  return rect(25,13,250,114,'#181437',8)+rect(25,13,250,20,'#2a1d55',8)+text(38,27,'OVERLOAD PROTOCOL',9,'#d9c3ff','start')+
+    rect(39,43,142,74,'#0e102a',4)+repeat(10,i=>path(`M42 ${51+i*7}h136`,'none','#806ce322',1))+path('M47 102H81V63H123V92H167V52','none','#e36dff',2)+towerTop(81,63,'#8d7bff')+towerTop(123,92,'#ff849f')+
+    [196,232,268].map((x,i)=>move(x,52+i*23,rect(-10,-7,20,15,['#43e6ba','#ffce63','#d187ff'][i],3)+circle(0,0,3,'#fff'))).join('')+circle(47,102,4,'#ff697d');
+}
+function cinderwatchPreview(){
+  return panel(25,12,250,116,'#2d2329',7)+path('M25 98 68 60 111 77 157 40 207 68 275 31V128H25Z','#4d3932')+
+    path('M37 103 77 70 119 88 161 51 211 79 264 45','none','#d77a43',6)+[[77,70],[161,51],[211,79]].map(([x,y],i)=>towerTop(x,y,['#ffb04e','#72e4cb','#e579ff'][i])).join('')+
+    repeat(4,i=>circle(43+i*31,104-i*14,4,'#d8d5c7'))+circle(264,45,7,'#ff6a52')+text(38,29,'ASHEN FRONT',9,'#ffc271','start');
+}
+function geometryMatrixPreview(){
+  return rect(25,12,250,116,'#111a3b',8)+repeat(7,i=>path(`M${38+i*32} 25 54 ${106+i%2*8}M38 ${25+i*16}h220`,'none','#6388ff2b',1))+
+    path('M47 93 93 61 143 90 194 52 252 81','none','#66dcff',2)+[[93,61],[143,90],[194,52]].map(([x,y],i)=>move(x,y,path('M-14 0 0-16 14 0 0 16Z',['#54d9ff','#bd75ff','#ffbd62'][i])+path('M-7 0 0-9 7 0 0 9Z','#1b2853','#fff',1))).join('')+
+    circle(47,93,5,'#ff6177')+circle(252,81,8,'#ff6177')+text(37,28,'FLOATING MATRIX',9,'#8adfff','start');
+}
 function garden(sunny){
   return repeat(33,i=>rect(18+i%11*24,36+Math.floor(i/11)*24,24,24,i%2?'#8ec857':'#9ad964',0))+
     repeat(6,i=>move(51+(i%2)*33,45+Math.floor(i/2)*25,rect(-2,0,4,11,'green')+
@@ -104,7 +139,7 @@ const games = {
   'pink-stack':()=>panel(96,8,108,125,'#3b285d')+repeat(28,i=>rect(102+i%7*14,114-Math.floor(i/7)*14,13,13,
     i===10||i===17||i===24?'#584980':['#fe85af','#db70ea','#b397ff'][i%3]))+rect(144,21,13,41,'#fc7bbd')+rect(158,21,13,13,'#ffadc9'),
 };
-['geometry-td','geo-defense','neon-bastion','neon-bastion-op','cinderwatch','geometry-td-3d'].forEach((id,i)=>{games[id]=()=>field(i)});
+Object.assign(games, {'geometry-td':prismBastion,'geo-defense':geoDefensePreview,'neon-bastion':neonBastionPreview,'neon-bastion-op':overloadPreview,'cinderwatch':cinderwatchPreview,'geometry-td-3d':geometryMatrixPreview});
 
 const axis = path('M46 83h208l-6-5m6 5-6 5','none','#383952')+repeat(13,i=>rect(53+i*16,77,1,7,'#383952'));
 const edu = {
