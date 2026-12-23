@@ -17,7 +17,7 @@ const groups = {
     ['gold-tower','黄金消消塔','旋转塔身，补齐整圈消除金块','tower','c38114','37214b'],
     ['maze','迷宫大冒险','挑战七档难度，寻找最短出路','maze','625cdb','dedffa'],
     ['pvz','植物大战僵尸','收集阳光，守住六波进攻','leaf','57951f','e2f7ca'],
-    ['geometry-td','几何塔防','在立体网格中布置防御塔','cube','5466ce','182550','Prism Bastion'],
+    ['geometry-td','几何塔防','在立体网格中布置防御塔','cube','5466ce','091726','Prism Bastion'],
     ['geo-defense','几何防线','搭配不同武器，拦截十二张地图的敌人','shield','137891','0d2940','塔防 GEO DEFENSE'],
     ['neon-bastion','棱镜防线','连接炮塔，守住能量核心','bolt','008365','102a31','塔防 霓虹堡垒'],
     ['neon-bastion-op','霓虹堡垒 · 超载协议','部署炮塔和主动技能，挑战无尽模式','bolt','7849ca','23184c','塔防'],
@@ -91,10 +91,12 @@ function render() {
       key === 'saved' ? '点击卡片上的星标即可收藏。' : '还没有打开过项目。';
     if (key !== 'all') results.insertAdjacentHTML('beforeend','<a href="#all">查看全部</a>');
   }
-  grid.innerHTML = visible.map(({id,title,summary,glyph,ink,wash}) => `
+  grid.innerHTML = visible.map(({id,title,summary,glyph,ink,wash,category}) => `
     <article class="entry" style="--ink:#${ink};--wash:#${wash}">
       <a href="./${id}/">
-        <div class="preview" aria-hidden="true">${preview(id)}</div>
+        <div class="preview" aria-hidden="true">${category === 'game'
+          ? `<img src="./shared/game-cards/${id}.webp" alt="" loading="lazy" decoding="async">`
+          : preview(id)}</div>
         <div class="details"><h2>${icon(glyph)}${title}</h2><p>${summary}</p></div>
       </a>
       <button class="save" data-id="${id}" aria-pressed="${saved.has(id)}" aria-label="收藏${title}" title="${saved.has(id)?'取消收藏':'收藏'}">${icon('saved')}</button>
