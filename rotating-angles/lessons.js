@@ -1,3 +1,6 @@
+// 平分后可能出现半度，图形、算式和提示始终保留一位小数。
+const halfDeg = value => value.toFixed(1) + '°';
+
 // 角度序列是动画经过的 ∠BOC 各个位置，最后一项为讲解时的定格位置。
 const chapters = [
   [
@@ -13,7 +16,7 @@ const chapters = [
       title: '平分，就是分成一样大',
       path: [10, 50], focus: 'm',
       text: '读 ∠AOC 时，先找中间的字母 O，它是角的顶点。再找 OA 和 OC。<b class="blue">蓝线 OM</b> 正好在这两条边的正中间。',
-      math: ({c, m}) => `∠AOC = 150° − ${c}° = ${150-c}°<br><b class="blue">∠AOM = ∠MOC = ${150-m}°</b>`,
+      math: ({c, m}) => `∠AOC = 150° − ${c}° = ${150-c}°<br><b class="blue">∠AOM = ∠MOC = ${halfDeg(150-m)}</b>`,
       tip: '动画结束时，OC 从 OB 转过了 50°。剩下的 100° 平均分成两份，每份就是 50°。',
       caption: '看蓝色的两段弧，它们各占一半'
     },
@@ -21,7 +24,7 @@ const chapters = [
       title: '再找另一条角平分线',
       path: [50, 20], focus: 'n',
       text: '这次从 OB 看向 OD。先经过 ∠BOC，再经过纸板的 60°。<b class="purple">紫线 ON</b> 把这个角平均分成两份。',
-      math: ({c, d, n}) => `∠BOD = ${c}° + 60° = ${d}°<br><b class="purple">∠BON = ∠NOD = ${n}°</b>`,
+      math: ({c, d, n}) => `∠BOD = ${c}° + 60° = ${d}°<br><b class="purple">∠BON = ∠NOD = ${halfDeg(n)}</b>`,
       tip: '记住两对关系就够了。OM 分的是 ∠AOC，ON 分的是 ∠BOD。',
       caption: '纸板动了，平分线也跟着动'
     }
@@ -83,7 +86,7 @@ const chapters = [
       path: [36, 66, 20], focus: 'halves',
       text: '∠AOM 是蓝色大角的一半，∠BON 是紫色大角的一半。两个数各除以 2 再相加，等于先加起来再除以 2。',
       math: '∠AOM + ∠BON<br>= (∠AOC + ∠BOD) ÷ 2<br>= 210° ÷ 2 = <b>105°</b>',
-      tip: '试算停下来的这一刻。130° 的一半是 65°，80° 的一半是 40°，加起来就是 105°。',
+      tip: '动画结束时，130° 的一半是 65°，80° 的一半是 40°，加起来就是 105°。',
       caption: '两侧的角合起来总是 105°'
     },
     {
@@ -100,7 +103,7 @@ const chapters = [
       title: '先把五分之一算出来',
       path: [30, 12], focus: 'target',
       text: '第 3 问说 ∠DOM 是 ∠MON 的五分之一。把 45° 平均分成 5 份，取其中 1 份。',
-      math: ({dom}) => `目标是 45° ÷ 5 = <b class="red">9°</b><br>图中 ∠DOM = <b class="red">${dom}°</b>`,
+      math: ({dom}) => `目标是 45° ÷ 5 = <b class="red">9°</b><br>图中 ∠DOM = <b class="red">${halfDeg(dom)}</b>`,
       tip: '要找的是 ∠AOD。现在知道 OD 和 OM 相差 9°，但还不知道谁更靠近 OA。',
       caption: '橙色的角分成 5 份，红色小角占 1 份'
     },
@@ -116,15 +119,15 @@ const chapters = [
       title: '情况一　OM 在纸板外',
       path: [30, 12], focus: 'outside',
       text: '从 OM 走到 OC，先走红色的小角到 OD，再走纸板的 60°。所以 ∠MOC 要用加法。把红色小角转到 9° 就能算出答案。',
-      math: caseFormula,
-      tip: 'OM 平分 ∠AOC，左右各有 69°。从整个 ∠AOC 里拿掉纸板，就剩 ∠AOD。',
+      math: reading => caseFormula(reading, '+'),
+      tip: '当红色小角是 9° 时，OM 两边各有 69°。从整个 ∠AOC 里拿掉纸板，就剩 ∠AOD。',
       caption: '从 OA 到 OC 的顺序是 OA、OM、OD、OC'
     },
     {
       title: '情况二　OM 在纸板内',
       path: [30, 48], focus: 'inside',
       text: '这次从 OD 到 OC 的 60° 里，已经包含了红色的小角。从 OM 出发要少走这一小段，所以等红色小角转到 9°，就减去 9°。',
-      math: caseFormula,
+      math: reading => caseFormula(reading, '−'),
       tip: '同样是先乘 2 还原 ∠AOC，再减去纸板的 60°。只有第一步的加减变了。',
       caption: '从 OA 到 OC 的顺序是 OA、OD、OM、OC'
     },
@@ -139,11 +142,10 @@ const chapters = [
   ]
 ];
 
-function caseFormula({ c, d, m, dom, aod }) {
-  const half = m - c;
-  const sign = m > d ? '+' : '−';
-  return `∠MOC = 60° ${sign} ${dom}° = <b class="blue">${half}°</b><br>
-    ∠AOC = ${half}° × 2 = ${150-c}°<br>
+function caseFormula({ c, m, dom, aod }, sign) {
+  const half = halfDeg(m - c);
+  return `∠MOC = 60° ${sign} ${halfDeg(dom)} = <b class="blue">${half}</b><br>
+    ∠AOC = ${half} × 2 = ${150-c}°<br>
     ∠AOD = ${150-c}° − 60° = <b>${aod}°</b>`;
 }
 

@@ -47,6 +47,7 @@ main { max-width: 1190px; padding: 0 26px 56px; margin: auto; }
 #chapters button[aria-current] { background: var(--accent); color: white; box-shadow: 0 3px 7px #244cbc2b; }
 #chapters span { font-weight: 500; font-size: 14px; }
 .workspace, .review { display: grid; gap: 18px; }
+.workspace { font-variant-numeric: tabular-nums; }
 .workspace { grid-template-columns: minmax(0, 1.48fr) minmax(390px, 1fr); }
 .theater, .guide, details, dialog {
   border-radius: 18px; border: 1px solid #dfe6f1; background: white;
@@ -105,6 +106,7 @@ main { max-width: 1190px; padding: 0 26px 56px; margin: auto; }
 #next { flex: 1; }
 #prev:disabled { opacity: .45; }
 .readings { display: flex; align-items: center; justify-content: space-around; padding: 12px; margin-bottom: 16px; background: #f5f8fc; border-radius: 12px; text-align: center; }
+.readings > div { flex: 1; }
 .readings b { display: block; font-size: 24px; }
 #presets, .choices { display: grid; grid-template-columns: repeat(2,1fr); gap: 8px; margin: 12px 0; }
 #presets button, .choices button {

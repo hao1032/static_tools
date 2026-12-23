@@ -11,7 +11,7 @@ const { ink, green, blue, purple, orange, red } = colors;
 const ox = 304, oy = 314;
 const rad = Math.PI / 180;
 const clamp = x => Math.max(0, Math.min(90, x));
-const deg = x => Math.round(x * 2) / 2 + '°';
+const deg = value => value + '°';
 
 // 以 OB 为 0°，逆时针量角。两条角平分线的方向取各自两边的平均值。
 function angles(c) {
@@ -69,53 +69,52 @@ function diagram(c, focus, progress = 1) {
   base += ray(150, 275, ink, 4) + ray(0, 275, ink, 4);
   base += `<g class="board">
     <polygon points="${ox},${oy} ${point(c, 190)} ${point(d, 155)}" fill="#88dfca" fill-opacity=".62" stroke="${green}" stroke-width="4" stroke-linejoin="round"/>
-    <path d="M${point(c, 178)} L${point(d, 145)}" stroke="white" stroke-width="2" opacity=".8"/>
     </g>`;
 
   let fills = '', arcs = '', values = '';
   // 各段弧按顺序展开。度数始终标在完整角的中线上。
-  function mark(from, to, radius, color, number, at, order = 0, shade = 0) {
+  function mark(from, to, radius, color, text, at, order = 0, shade = 0) {
     const fraction = Math.min(1, Math.max(0, (progress - order * .29) / .42));
     if (!fraction || from === to) return;
     const path = arc(from, from + (to - from) * fraction, radius);
     if (shade) fills += `<path d="${path} L${ox} ${oy} Z" fill="${color}" opacity="${shade}"/>`;
     arcs += `<path d="${path}" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round"/>`;
-    if (number !== null && fraction >= .95) values += label((from + to) / 2, at, deg(number), color);
+    if (text && fraction >= .95) values += label((from + to) / 2, at, text, color);
   }
 
   if (focus === 'paper' || focus === 'overlap' || split || practice || focus === 'cross') {
-    mark(c, d, 53, green, 60, 78, 0, .2);
+    mark(c, d, 53, green, '60°', 78, 0, .2);
   }
   if (focus === 'm' || focus === 'n') {
     const left = focus === 'm';
     const [from, middle, to, color] = left ? [150, m, c, blue] : [0, n, d, purple];
-    const half = left ? 150 - reading.m : reading.n;
+    const half = halfDeg(left ? 150 - reading.m : reading.n);
     mark(from, middle, 113, color, half, 85, 0, .13);
     mark(middle, to, 113, color, half, 85, 1, .07);
-    if (c > 0) mark(0, c, 175, ink, reading.c, 146, 2);
+    if (c > 0) mark(0, c, 175, ink, deg(reading.c), 146, 2);
   }
   if (focus === 'parts' || focus === 'halves') {
-    mark(150, m, 143, blue, 150 - reading.m, 114, 0, .1);
-    mark(0, n, 143, purple, reading.n, 114, 1, .1);
-    if (focus === 'parts') mark(m, n, 143, orange, mon, 114, 2, .22);
+    mark(150, m, 143, blue, halfDeg(150 - reading.m), 114, 0, .1);
+    mark(0, n, 143, purple, halfDeg(reading.n), 114, 1, .1);
+    if (focus === 'parts') mark(m, n, 143, orange, deg(mon), 114, 2, .22);
   }
   if (focus === 'overlap') {
     mark(150, c, 139, blue, null, 0, 1);
     mark(0, d, 112, purple, null, 0, 2);
   }
   if (focus === 'target' || practice) {
-    mark(m, n, 145, orange, mon, 115, 0, .21);
+    mark(m, n, 145, orange, deg(mon), 115, 0, .21);
     if (focus === 'target') {
       for (let i = 1; i <= 4; i++) arcs += ray(m - i * mon / 5, 151, orange, 3, false, 136);
     }
   }
   if (split) {
-    mark(m, c, 127, blue, reading.m - reading.c, 107, 1, .07);
-    mark(150, d, 147, ink, aod, 117, 2, .07);
+    mark(m, c, 127, blue, halfDeg(reading.m - reading.c), 111, 1, .07);
+    mark(150, d, 147, ink, deg(aod), 117, 2, .07);
   }
   if (delta && dom > 0) {
     arcs += ray(d, 221, green, 2, false, 157);
-    mark(m, d, 194, red, dom, 220, 0, .25);
+    mark(m, d, 194, red, halfDeg(dom), 220, 0, .25);
   }
 
   // 纸板顶点和两条平分线的字母放在不同半径，重合时也能读出两个字母。
@@ -154,7 +153,7 @@ function draw(value, progress = 1) {
   }
   if (exploring) {
     $('mon').textContent = deg(mon);
-    $('dom').textContent = deg(dom);
+    $('dom').textContent = halfDeg(dom);
     $('aod').textContent = deg(aod);
     $('position').textContent = sideText(d, m);
     document.querySelectorAll('#presets button').forEach(btn => btn.setAttribute('aria-pressed', +btn.dataset.angle === c));
@@ -181,8 +180,8 @@ function draw(value, progress = 1) {
 }
 
 function sideText(d, m) {
-  if (d === m) return 'OM 与 OD 重合，∠DOM = 0°';
-  return `OM 在纸板${m > d ? '外' : '内'}，与 OD 相差 ${deg(Math.abs(m - d))}`;
+  if (d === m) return 'OM 与 OD 重合，∠DOM = 0.0°';
+  return `OM 在纸板${m > d ? '外' : '内'}，与 OD 相差 ${halfDeg(Math.abs(m - d))}`;
 }
 
 function playLabel() {
