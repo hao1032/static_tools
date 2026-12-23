@@ -13,15 +13,15 @@ const chapters = [
       title: '平分，就是分成一样大',
       path: [10, 50], focus: 'm',
       text: '读 ∠AOC 时，先找中间的字母 O，它是角的顶点。再找 OA 和 OC。<b class="blue">蓝线 OM</b> 正好在这两条边的正中间。',
-      math: '∠AOC = 150° − 50° = 100°<br><b class="blue">∠AOM = ∠MOC = 50°</b>',
-      tip: '图上 OC 从 OB 转过了 50°。剩下的 100° 平均分成两份，每份就是 50°。',
+      math: ({c, m}) => `∠AOC = 150° − ${c}° = ${150-c}°<br><b class="blue">∠AOM = ∠MOC = ${150-m}°</b>`,
+      tip: '动画结束时，OC 从 OB 转过了 50°。剩下的 100° 平均分成两份，每份就是 50°。',
       caption: '看蓝色的两段弧，它们各占一半'
     },
     {
       title: '再找另一条角平分线',
       path: [50, 20], focus: 'n',
       text: '这次从 OB 看向 OD。先经过 ∠BOC，再经过纸板的 60°。<b class="purple">紫线 ON</b> 把这个角平均分成两份。',
-      math: '∠BOD = 20° + 60° = 80°<br><b class="purple">∠BON = ∠NOD = 40°</b>',
+      math: ({c, d, n}) => `∠BOD = ${c}° + 60° = ${d}°<br><b class="purple">∠BON = ∠NOD = ${n}°</b>`,
       tip: '记住两对关系就够了。OM 分的是 ∠AOC，ON 分的是 ∠BOD。',
       caption: '纸板动了，平分线也跟着动'
     }
@@ -31,7 +31,8 @@ const chapters = [
       title: '把 OC 转到 OB 上',
       path: [40, 0], focus: 'paper',
       text: '第 1 问要找蓝线和紫线之间的角。先按图 1 摆好纸板。OC 与 OB 重合，就是从 O 出发，朝着同一个方向。',
-      math: '∠AOC = ∠AOB = 150°<br>∠BOD = ∠COD = 60°',
+      math: ({c, d}) => c === 0 ? '∠AOC = ∠AOB = 150°<br>∠BOD = ∠COD = 60°' :
+        `∠AOC = 150° − ${c}° = ${150-c}°<br>∠BOD = ${c}° + 60° = ${d}°`,
       tip: 'C 和 B 可以离 O 一近一远。只要两条射线重合，∠BOC 就是 0°。',
       caption: '图 1　OC 与 OB 重合'
     },
@@ -97,9 +98,9 @@ const chapters = [
   [
     {
       title: '先把五分之一算出来',
-      path: [44, 12], focus: 'target',
+      path: [30, 12], focus: 'target',
       text: '第 3 问说 ∠DOM 是 ∠MON 的五分之一。把 45° 平均分成 5 份，取其中 1 份。',
-      math: '∠DOM = 45° ÷ 5 = <b class="red">9°</b>',
+      math: ({dom}) => `目标是 45° ÷ 5 = <b class="red">9°</b><br>图中 ∠DOM = <b class="red">${dom}°</b>`,
       tip: '要找的是 ∠AOD。现在知道 OD 和 OM 相差 9°，但还不知道谁更靠近 OA。',
       caption: '橙色的角分成 5 份，红色小角占 1 份'
     },
@@ -114,16 +115,16 @@ const chapters = [
     {
       title: '情况一　OM 在纸板外',
       path: [30, 12], focus: 'outside',
-      text: '从 OM 走到 OC，先走红色的 9° 到 OD，再走纸板的 60°。所以 ∠MOC 要用加法。',
-      math: '∠MOC = 9° + 60° = <b class="blue">69°</b><br>∠AOC = 69° × 2 = 138°<br>∠AOD = 138° − 60° = <b>78°</b>',
+      text: '从 OM 走到 OC，先走红色的小角到 OD，再走纸板的 60°。所以 ∠MOC 要用加法。把红色小角转到 9° 就能算出答案。',
+      math: caseFormula,
       tip: 'OM 平分 ∠AOC，左右各有 69°。从整个 ∠AOC 里拿掉纸板，就剩 ∠AOD。',
       caption: '从 OA 到 OC 的顺序是 OA、OM、OD、OC'
     },
     {
       title: '情况二　OM 在纸板内',
       path: [30, 48], focus: 'inside',
-      text: '这次从 OD 到 OC 的 60° 里，已经包含了红色的 9°。从 OM 出发要少走这一小段，所以用减法。',
-      math: '∠MOC = 60° − 9° = <b class="blue">51°</b><br>∠AOC = 51° × 2 = 102°<br>∠AOD = 102° − 60° = <b>42°</b>',
+      text: '这次从 OD 到 OC 的 60° 里，已经包含了红色的小角。从 OM 出发要少走这一小段，所以等红色小角转到 9°，就减去 9°。',
+      math: caseFormula,
       tip: '同样是先乘 2 还原 ∠AOC，再减去纸板的 60°。只有第一步的加减变了。',
       caption: '从 OA 到 OC 的顺序是 OA、OD、OM、OC'
     },
@@ -137,6 +138,14 @@ const chapters = [
     }
   ]
 ];
+
+function caseFormula({ c, d, m, dom, aod }) {
+  const half = m - c;
+  const sign = m > d ? '+' : '−';
+  return `∠MOC = 60° ${sign} ${dom}° = <b class="blue">${half}°</b><br>
+    ∠AOC = ${half}° × 2 = ${150-c}°<br>
+    ∠AOD = ${150-c}° − 60° = <b>${aod}°</b>`;
+}
 
 const quiz = [
   ['如果 ∠AOC = 120°，那么 ∠AOM 是多少？', ['30°', '60°', '120°'], 1,
