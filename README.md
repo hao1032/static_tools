@@ -90,6 +90,11 @@
     ├── style.css           # 霓虹玻璃拟态 HUD 样式（舞台高度扣除顶栏）
     ├── game.js             # ES 模块：5 类阵列 ×3 级、18 种敌人（含 4 Boss）、5 战场、20 波、AI 指挥官、粒子/碎片/冲击环/电弧、Web Audio
     └── three.module.js     # 本地 Three.js r160（从 clsf-viewer 复制，离线可用）
+├── rotating-angles/        # 教育：旋转纸板与角平分线 · 动画讲解
+│   ├── index.html          # 原题、互动图形、解题笔记与自测
+│   ├── style.css           # 桌面及手机布局
+│   ├── lessons.js          # 读图及三问分步讲解
+│   └── app.js              # SVG 作图、拖动、播放与朗读
 └── five-digit-count/       # 教育：五位数计数 · 动画讲解
     └── index.html          # 单文件：三种填位顺序对比 / 数字池 / 乘法原理 / 排除法对照 / 自测题
 ├── absolute-chain/         # 教育：绝对值连等式 · 动画讲解

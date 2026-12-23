@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>旋转纸板与角平分线 · 七年级数学</title>
+  <meta name="description" content="拖动三角形纸板，跟着动画读懂角平分线，分步解答旋转中的不变角和两种位置问题。">
+  <link rel="stylesheet" href="../shared/theme.css">
+  <link rel="stylesheet" href="./style.css">
+  <script src="../version-check.js" defer></script>
+  <script src="./lessons.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <script src="../shared/layout.js" data-title="旋转纸板与角平分线" data-cat="七年级数学"></script>
+  <svg class="icons" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v15q5-2 10 1 5-3 10-1V5q-5-2-10 1v15"/></symbol>
+    <symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l13-8z" fill="currentColor"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4"/></symbol>
+    <symbol id="replay" viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8.5 8.5 0 1 1 1 7"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7 7 7-7-7-7"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="pen" viewBox="0 0 24 24"><path d="M13 6 18 11M4 20l1-6L16 3q1-1 2 0l3 3q1 1 0 2L10 19zM14 20h7"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m8 12 3 3 5-6"/><circle cx="12" cy="12" r="9"/></symbol>
+    <symbol id="bulb" viewBox="0 0 24 24"><path d="M9 17c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9zM10 21h4"/></symbol>
+  </svg>
+
+  <main>
+    <header class="intro">
+      <div>
+        <span class="kicker">培优作业　/　第 15 题</span>
+        <h2>纸板旋转时，<span>∠MON</span> 会变吗？</h2>
+      </div>
+      <button class="t-btn" id="problem"><svg><use href="#book"/></svg>查看原题</button>
+    </header>
+    <dialog id="question" aria-labelledby="problem-title">
+      <form method="dialog"><button aria-label="关闭原题">×</button></form>
+      <h2 id="problem-title">第 15 题 · 综合与实践</h2>
+      <p>已知 ∠AOB = 150°，三角形纸板 COD（∠COD = 60°）可以绕点 O 在 ∠AOB 内任意旋转，且始终保持 OM 平分 ∠AOC，ON 平分 ∠BOD。</p>
+      <div class="figures">
+        <figure><svg viewBox="0 0 640 360" id="fig1" aria-label="OC 与 OB 重合"></svg><figcaption>图 1</figcaption></figure>
+        <figure><svg viewBox="0 0 640 360" id="fig2" aria-label="纸板在角内旋转"></svg><figcaption>图 2</figcaption></figure>
+      </div>
+      <ol>
+        <li>如图 1，当 OC 与 OB 重合时，求 ∠MON 的度数。</li>
+        <li>如图 2，当三角形纸板 COD 绕点 O 在 ∠AOB 内旋转时，请判断 ∠MON 的大小是否会随 ∠COD 的位置的变化而发生改变，并说明理由。</li>
+        <li>在三角形纸板 COD 旋转的过程中，当 ∠DOM = ⅕ ∠MON 时，请直接写出 ∠AOD 的度数。</li>
+      </ol>
+    </dialog>
+
+    <nav id="chapters" aria-label="选择讲解内容">
+      <button><svg><use href="#book"/></svg>读懂题意</button>
+      <button>第 1 问<span>求夹角</span></button>
+      <button>第 2 问<span>找规律</span></button>
+      <button>第 3 问<span>分情况</span></button>
+    </nav>
+
+    <div class="workspace">
+      <section class="theater" aria-label="纸板旋转动画">
+        <div class="paper">
+          <div class="legend">
+            <span class="green">纸板 COD</span>
+            <span class="blue">角平分线 OM</span>
+            <span class="purple">角平分线 ON</span>
+          </div>
+          <svg id="scene" viewBox="0 0 640 360" role="img"></svg>
+          <div id="caption"></div>
+        </div>
+        <div class="controls">
+          <button class="t-btn" id="animate"></button>
+          <label for="angle">∠BOC <strong id="value"></strong></label>
+          <input type="range" min="0" max="90" step="1" value="10" id="angle" aria-label="旋转纸板，调整角 BOC 的度数">
+          <button id="reset" title="回到本步图形" aria-label="回到本步图形"><svg><use href="#replay"/></svg></button>
+        </div>
+      </section>
+
+      <section class="guide" aria-label="分步讲解">
+        <header>
+          <div id="progress"></div>
+          <button id="speak"><svg><use href="#speaker"/></svg><span>朗读</span></button>
+        </header>
+        <article id="lesson" aria-live="polite"></article>
+        <div id="live" hidden>
+          <h2>转一转，找变化</h2>
+          <p>试着拖动纸板或滑块。看下面三个角，哪一个的度数一直没变？</p>
+          <div class="readings">
+            <div>∠AOD <b id="aod"></b></div>
+            <div class="red">∠DOM <b id="dom"></b></div>
+            <div class="orange">∠MON <b id="mon"></b></div>
+          </div>
+          <p id="position"></p>
+          <div id="presets">
+            <button data-angle="0">图 1</button><button data-angle="30">OM 与 OD 重合</button>
+            <button data-angle="12">OM 靠近 OA，差 9°</button><button data-angle="48">OM 靠近 OC，差 9°</button>
+          </div>
+        </div>
+        <footer>
+          <button id="prev" class="t-btn"><svg><use href="#arrow"/></svg>上一步</button>
+          <button id="next" class="t-btn t-btn-primary"><span></span><svg><use href="#arrow"/></svg></button>
+        </footer>
+      </section>
+    </div>
+
+    <div class="review">
+      <details id="notes">
+        <summary><svg><use href="#pen"/></svg>解题笔记<span>三问答案与过程</span><svg><use href="#down"/></svg></summary>
+        <h3>第 1 问　∠MON = 45°</h3>
+        <p>OC 与 OB 重合，∠AOC = 150°，∠BOD = 60°。由角平分线的定义，∠AOM = 75°，∠BON = 30°。所以 ∠MON = 150° − 75° − 30° = 45°。</p>
+        <h3>第 2 问　∠MON 始终是 45°</h3>
+        <p>∠AOC 和 ∠BOD 合起来覆盖整个 ∠AOB，其中 ∠COD 被算了两次。所以 ∠AOC + ∠BOD = 150° + 60° = 210°。</p>
+        <p>由两条角平分线可知，∠AOM + ∠BON = (∠AOC + ∠BOD) ÷ 2 = 105°。因此 ∠MON = ∠AOB − (∠AOM + ∠BON) = 150° − 105° = 45°，与纸板位置无关。</p>
+        <h3>第 3 问　∠AOD = 78° 或 42°</h3>
+        <p>∠DOM = 45° ÷ 5 = 9°。因为 OM 平分 ∠AOC，所以 ∠AOC = 2 × ∠MOC。又因为 OD 在 ∠AOC 内，所以 ∠AOD = ∠AOC − 60°。</p>
+        <ul>
+          <li>OM 在 OA 与 OD 之间时，∠MOC = 60° + 9° = 69°。∠AOD = 2 × 69° − 60° = 78°。</li>
+          <li>OM 在 OD 与 OC 之间时，∠MOC = 60° − 9° = 51°。∠AOD = 2 × 51° − 60° = 42°。</li>
+        </ul>
+      </details>
+      <details id="quiz">
+        <summary><svg><use href="#check"/></svg>随堂小测<span>3 道题检验理解</span><svg><use href="#down"/></svg></summary>
+        <div id="questions"></div>
+      </details>
+    </div>
+  </main>
+</body>
+</html>
