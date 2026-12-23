@@ -4,31 +4,30 @@
   用法：复制本文件到 新工具名/index.html，然后：
     1. 改 <title> 与页面上的标题、描述
     2. 在 .st-card 里放自己的控件与内容，优先用 st-* 共享 class
-    3. 需要特定样式时，在新工具目录里建 style.css 并在下面 <link> 之后引入
+    3. 需要特定样式时，在新工具目录里建 style.css 并在共享样式之后引入
     4. 最后在根目录 index.html 复制一张 .st-tool-cell 卡片（data-cat 填 tool/game/edu）
-  注意：公共资源必须用 ../assets/... 相对路径，保证本地与线上都能打开。
+  注意：共享外壳统一使用 /shared/theme.css 与 /shared/layout.js。
 -->
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>工具名称 · 宝贝实验室</title>
-  <link rel="stylesheet" href="../assets/pure-min.css" />
-  <link rel="stylesheet" href="../assets/grids-responsive-min.css" />
+  <link rel="stylesheet" href="/shared/theme.css" />
   <link rel="stylesheet" href="../assets/site.css" />
   <!-- <link rel="stylesheet" href="./style.css" /> 工具专用样式放最后 -->
   <script src="/version-check.js" defer></script>
 </head>
 <body class="st-page">
+  <script src="/shared/layout.js" data-title="工具名称" data-cat="工具"></script>
   <main class="st-wrap">
     <header class="st-topbar">
       <a class="st-back" href="../">← 返回工具箱</a>
       <h1>工具名称</h1>
       <span class="st-spacer"></span>
-      <span class="st-badge">纯静态 · 本地运行</span>
+      <span class="st-badge">桌面工具</span>
     </header>
 
-    <!-- 两栏布局：Pure 栅格；窄屏自动变一列 -->
+    <!-- 两栏桌面工作区 -->
     <div class="pure-g">
       <div class="pure-u-1 pure-u-md-1-2 st-col">
         <section class="st-card">

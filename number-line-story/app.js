@@ -377,7 +377,6 @@
     if (stepIndex + 1 < chapter().steps.length) loadStep(chapterIndex, stepIndex + 1);
     else if (chapterIndex + 1 < chapters.length) loadStep(chapterIndex + 1, 0);
     else loadStep(0, 0, false);
-    if (window.innerWidth <= 760) $('stage').scrollIntoView({ block: 'start', behavior: 'auto' });
   });
   $('prev').addEventListener('click', () => {
     if (stepIndex > 0) loadStep(chapterIndex, stepIndex - 1);
@@ -442,7 +441,6 @@
     loadStep(3, targetSteps[i], false);
     updateScene(targets[i]);
     $('scrub-hint').textContent = '已停在答案时刻。看放大图中的绿色部分，长度正好是 1.5。';
-    if (window.innerWidth <= 760) $('zoom-panel').scrollIntoView({ block: 'center', behavior: 'auto' });
   }));
   $('recap-content').innerHTML = `
     <h3>（1）20 秒的位置</h3><p>去程需 36÷3＝12 秒。t＝20 时已返回 8 秒。<br>M＝−12＋20＝<strong>8</strong>；Q＝16−3×8＝<strong>−8</strong>。</p>

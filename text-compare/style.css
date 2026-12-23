@@ -233,7 +233,3 @@ body {
 .st-warn { color: #d97706; }
 
 .footer-note { margin-top: 26px; color: var(--muted); font-size: 12px; text-align: center; }
-
-@media (max-width: 860px) {
-  .io-grid { grid-template-columns: 1fr; }
-}

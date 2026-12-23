@@ -22,7 +22,7 @@ const tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3(), tmpM = new THREE.
 const STORE = 'geometry-td-3d.v1';
 const save = { bestWave: 0, bestKills: 0, muted: false, field: 0 };
 try { Object.assign(save, JSON.parse(localStorage.getItem(STORE) || '{}')); } catch (e) { /* 忽略损坏存档 */ }
-function persist() { try { localStorage.setItem(STORE, JSON.stringify(save)); } catch (e) { /* 隐私模式忽略 */ } }
+function persist() { try { localStorage.setItem(STORE, JSON.stringify(save)); } catch (e) { /* 存档不可用时继续运行 */ } }
 
 /* ------------------------------------------------------------
    Web Audio 合成音效
@@ -1135,7 +1135,7 @@ function buildTowerModel(tw) {
    ------------------------------------------------------------ */
 const towerStats = tw => tw.def.levels[tw.lvl];
 function manualAction() {
-  if (state.auto) { state.auto = false; syncAutoBtn(); tip('已接管指挥权 · AI 指挥关闭（可重新开启）', 3); }
+  if (state.auto) { state.auto = false; syncAutoBtn(); tip('已切换为手动指挥', 3); }
 }
 function buildTower(pad, def, byAI = false) {
   if (pad.tower || state.energy < def.cost || state.phase === 'over' || state.phase === 'won') return false;
@@ -1714,11 +1714,11 @@ function startGame(idx) {
   renderBuildBar(true); renderWaveBox(); updateHUD();
   $('#hint').classList.remove('fade');
   setTimeout(() => $('#hint').classList.add('fade'), 9000);
-  tip('AI 指挥官已接管布防　·　任何手动建造 / 升级 / 出售都会接管指挥权', 5);
+  tip('自动布防中，建造、升级或出售即可接管', 5);
 }
 
 /* ------------------------------------------------------------
-   AI 指挥官
+   自动指挥官
    ------------------------------------------------------------ */
 const AI = {
   t: 1.5,
@@ -1796,7 +1796,7 @@ function updateCamera(rdt) {
    ------------------------------------------------------------ */
 const raycaster = new THREE.Raycaster();
 const pointers = new Map();
-let dragDist = 0, downTime = 0, pinchDist = 0, hoverPending = false;
+let dragDist = 0, downTime = 0, hoverPending = false;
 function pickAt(x, y) {
   if (!field) return null;
   const r = canvas.getBoundingClientRect();
@@ -1808,7 +1808,6 @@ canvas.addEventListener('pointerdown', e => {
   Sound.init(); Sound.resume();
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   dragDist = 0; downTime = performance.now();
-  if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinchDist = Math.hypot(a.x - b.x, a.y - b.y); }
   canvas.setPointerCapture(e.pointerId);
 });
 canvas.addEventListener('pointermove', e => {
@@ -1822,11 +1821,7 @@ canvas.addEventListener('pointermove', e => {
   if (pointers.size === 1) {
     cam.tAz -= dx * .0055;
     cam.tEl = clamp(cam.tEl + dy * .004, .32, 1.45);
-  } else if (pointers.size === 2) {
-    const [a, b] = [...pointers.values()];
-    const d = Math.hypot(a.x - b.x, a.y - b.y);
-    if (pinchDist > 0) cam.tDist = clamp(cam.tDist * (pinchDist / d), 9, 44);
-    pinchDist = d;
+
   }
 });
 const endPointer = e => {
@@ -1876,8 +1871,8 @@ function toggleBuildSel(id) {
 function togglePause() { if (state.phase === 'menu' || state.phase === 'over' || state.phase === 'won') return; state.paused = !state.paused; syncPauseBtn(); }
 function toggleSpeed() { state.speed = state.speed === 1 ? 2 : 1; syncSpeedBtn(); }
 function toggleMute() { Sound.init(); Sound.setMuted(!Sound.muted); syncSoundBtn(); }
-function toggleAuto() { state.auto = !state.auto; syncAutoBtn(); tip(state.auto ? 'AI 指挥官已恢复指挥' : '已切换为手动指挥', 2.5); }
-function syncAutoBtn() { hud.autoBtn.textContent = state.auto ? 'AI 指挥：开' : 'AI 指挥：关'; hud.autoBtn.className = 'chip ' + (state.auto ? 'on' : 'off'); }
+function toggleAuto() { state.auto = !state.auto; syncAutoBtn(); tip(state.auto ? '已恢复自动指挥' : '已切换为手动指挥', 2.5); }
+function syncAutoBtn() { hud.autoBtn.textContent = state.auto ? '自动指挥：开' : '自动指挥：关'; hud.autoBtn.className = 'chip ' + (state.auto ? 'on' : 'off'); }
 function syncSpeedBtn() { hud.speedBtn.textContent = '×' + state.speed; hud.speedBtn.className = 'chip ' + (state.speed === 2 ? 'on' : ''); }
 function syncPauseBtn() { hud.pauseBtn.textContent = state.paused ? '继续' : '暂停'; hud.pauseBtn.className = 'chip ' + (state.paused ? 'on' : ''); }
 function syncSoundBtn() { hud.soundBtn.textContent = Sound.muted ? '♪ 静音' : '♪ 音效'; hud.soundBtn.className = 'chip ' + (Sound.muted ? 'off' : 'on'); }

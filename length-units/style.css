@@ -107,7 +107,6 @@
   font-size: 13.5px;
   font-weight: 600;
 }
-@media (max-width: 560px) { .fam-detail { padding-left: 16px; } }
 
 /* ② 长度阶梯对比图（对数条） */
 .ladder { display: flex; flex-direction: column; gap: 12px; }
@@ -397,13 +396,6 @@
 
 .quiz-foot { display: flex; align-items: center; gap: 16px; margin-top: 16px; }
 .quiz-score { font-size: 14px; color: var(--muted); }
-
-@media (max-width: 640px) {
-  .wrap { padding: 20px 14px 56px; }
-  .theater .stage3d { height: 320px; }
-  .human { font-size: 42px; }
-  .convert-out { grid-template-columns: 1fr 1fr; }
-}
 
 @media (prefers-reduced-motion: reduce) {
   .obj { animation: none; }

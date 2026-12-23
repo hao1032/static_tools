@@ -36,7 +36,7 @@
   };
 
   let level, config, circular, blocks, piece, draw, held, swapped, score, bonusTime;
-  let offset, target, phase, age, demo, rings, chain, breaking, split, terminal, pointer, ready;
+  let offset, target, phase, age, demo, rings, chain, breaking, split, terminal, ready;
   let turn, moves, stepGoal, reward, clearance;
   const queue=[];
   const keys=[...document.querySelectorAll('button[data-key]')];
@@ -78,7 +78,7 @@
     demo=auto;
     ready=!auto;
     score=rings=chain=bonusTime=moves=turn=reward=0;
-    held=pointer=piece=null;
+    held=piece=null;
     terminal=false;
     $('#bonus').hidden=true;
     blocks=Tower.build(level);
@@ -136,11 +136,11 @@
     $('#hint').classList.toggle('warn',losing);
     if(losing) hint('会越过红线，请换个落点');
     else if(result.total) hint('直消 '+p.direct.length+' 圈'+(extra?' · 连消 +'+extra+' 圈':'')+
-      (level===0 && !moves?'　↓ 下滑速降':ready && circular?'　点转塔换面':''));
+      (level===0 && !moves?'　↓ 速降':ready && circular?'　点转塔换面':''));
     else if(ready && !level) hint('向右移一格，看看能消几圈');
     else if(ready && circular) hint(config.theme+' · 点转塔换面，青色条表示缺口');
     else if(ready) hint(config.theme+' · 补满整圈，触发连消');
-    else if(level===0 && moves<3) hint('左右滑动移动 · 轻点旋转 · 下滑速降');
+    else if(level===0 && moves<3) hint('← → 移动 · ↑ 旋转 · 空格速降');
     else hint('');
   }
   function spawn() {
@@ -218,7 +218,6 @@
     moves++;
     blocks.push(...Tower.placed(p.cells,p.x,p.limit));
     piece=null;
-    pointer=null;
     chain=0;
     tone(170,.13,.17,'triangle');
     check();
@@ -298,7 +297,6 @@
     }
   }
   function pause(choose=false) {
-    pointer=null;
     $('#title').textContent=choose?'选择关卡':terminal || '黄金消消塔';
     $('#progress').textContent=choose?'第 '+(level+1)+' 关 · '+config.name:
       rings+' / '+config.depth+' 圈　得分 '+score+'　最佳 '+best[level]+'\n'+moves+' 步 / 目标 '+stepGoal+' 步'+(reward?'　效率奖励 +'+reward:'');
@@ -398,32 +396,7 @@
     e.preventDefault();
     if(!e.repeat || key==='left' || key==='right') action(key);
   });
-  canvas.onpointerdown=e=>{
-    if(!e.isPrimary || e.button!==0 || dialog.open) return;
-    canvas.setPointerCapture(e.pointerId);
-    takeOver();
-    pointer={x:e.clientX,y:e.clientY,moved:false};
-  };
-  canvas.onpointermove=e=>{
-    if(!pointer || !e.isPrimary) return;
-    const size=Math.min(canvas.clientWidth/20,canvas.clientHeight/27);
-    const dx=e.clientX-pointer.x;
-    if(e.clientY-pointer.y>Math.max(32,size*1.65)) {
-      action('drop');
-      pointer=null;
-    } else if(Math.abs(dx)>=size) {
-      const cells=Math.trunc(dx/size);
-      for(let i=0;i<Math.abs(cells);i++) action(dx<0?'left':'right');
-      pointer.moved=true;
-      pointer.x+=cells*size;
-    }
-  };
-  canvas.onpointerup=e=>{
-    if(!e.isPrimary) return;
-    if(pointer && !pointer.moved) action('rotate');
-    pointer=null;
-  };
-  canvas.onpointercancel=()=>pointer=null;
+  canvas.onclick = () => { if (!dialog.open) action('rotate'); };
 
   reset(false,0);
   let last=performance.now();

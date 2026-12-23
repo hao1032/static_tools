@@ -2,9 +2,9 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>几何防线 GEO DEFENSE · 几何塔防</title>
-<link rel="stylesheet" href="/shared/theme.css" />
+<link rel="icon" href="/shared/mark.svg">
+  <link rel="stylesheet" href="/shared/theme.css" />
 <style>
 /* 《几何防线 GEO DEFENSE》样式 */
 * { margin: 0; padding: 0; box-sizing: border-box; -webkit-user-select: none; user-select: none; }
@@ -13,7 +13,7 @@
   --txt: #e2e8f0; --dim: #94a3b8; --gold: #fbbf24; --red: #f87171; --green: #4ade80; --blue: #7dd3fc;
 }
 html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); font-family: var(--font); color: var(--txt); }
-#app { position: absolute; inset: 56px 0 0 0; }
+#app { position: absolute; inset: var(--topbar-h) 0 0 0; }
 canvas#cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; z-index: 0; }
 .hidden { display: none !important; }
 
@@ -175,7 +175,7 @@ canvas#cv { position: absolute; inset: 0; width: 100%; height: 100%; display: bl
 <script src="/version-check.js" defer></script>
 </head>
 <body>
-  <script src="/shared/layout.js" data-title="几何防线 GEO DEFENSE" data-cat="游戏" data-variant="on-dark"></script>
+  <script src="/shared/layout.js" data-title="几何防线 GEO DEFENSE" data-cat="游戏"></script>
 <div id="app">
   <canvas id="cv"></canvas>
 
@@ -196,7 +196,7 @@ canvas#cv { position: absolute; inset: 0; width: 100%; height: 100%; display: bl
       <button id="spd1" class="hud-btn on" title="正常速度">▶</button>
       <button id="spd2" class="hud-btn" title="2倍速">▶▶</button>
       <button id="spd3" class="hud-btn" title="3倍速">▶▶▶</button>
-      <button id="btn-sound" class="hud-btn" title="音效开关">🔊</button>
+      <button id="btn-sound" class="hud-btn" title="音效开关"><span data-icon="sound" aria-hidden="true"></span></button>
       <button id="btn-pause" class="hud-btn">⏸ 菜单</button>
     </div>
   </div>
@@ -2538,7 +2538,7 @@ var SFX = (function () {
   try {
     var saved = localStorage.getItem(KEY);
     if (saved === '0') enabled = false;
-  } catch (e) { /* 隐私模式等场景下忽略 */ }
+  } catch (e) { /* 存储不可用时忽略 */ }
 
   function ensure() {
     if (ctx) return true;
@@ -3008,7 +3008,7 @@ function renderTinfo() {
       '<h3><span style="color:' + pw.color + '">◆</span> ' + pw.name + '</h3>' +
       '<div class="desc">' + pw.desc + '</div>' +
       '<div class="tstats">' + pstats + '</div>' +
-      '<div class="hint">💡 左键放置 · 右键取消</div>';
+      '<div class="hint"><span data-icon="help"></span> 左键放置 · 右键取消</div>';
   } else {
     info.innerHTML =
       '<h3>操作指南</h3>' +
@@ -3095,7 +3095,7 @@ function bindInput() {
   $('autoWaveChk').onchange = function () { G.autoWave = this.checked; };
   /* 音效开关：默认开，状态持久化到 localStorage */
   var sndBtn = $('btn-sound');
-  var syncSndBtn = function () { sndBtn.textContent = SFX.isEnabled() ? '🔊' : '🔇'; sndBtn.classList.toggle('off', !SFX.isEnabled()); };
+  var syncSndBtn = function () { sndBtn.innerHTML = (window.Lab ? window.Lab.icon(SFX.isEnabled() ? 'sound' : 'mute') : (SFX.isEnabled() ? '◉' : '×')); sndBtn.classList.toggle('off', !SFX.isEnabled()); };
   sndBtn.onclick = function () { SFX.setEnabled(!SFX.isEnabled()); syncSndBtn(); };
   syncSndBtn();
   /* 首次用户手势时解锁 AudioContext（浏览器自动播放限制） */

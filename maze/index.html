@@ -2,9 +2,9 @@
 <html lang="zh-CN" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>迷宫大冒险</title>
-<link rel="stylesheet" href="/shared/theme.css" />
+<link rel="icon" href="/shared/mark.svg">
+  <link rel="stylesheet" href="/shared/theme.css" />
 <style>
   :root{
     --bg:#0a0e17; --panel:#121a2b; --panel2:#0f1726; --text:#e8eefc; --muted:#8b9ab5;
@@ -21,10 +21,10 @@
   body{
     margin:0; background:var(--bg); color:var(--text);
     font-family:var(--font);
-    -webkit-font-smoothing:antialiased; touch-action:manipulation;
+    -webkit-font-smoothing:antialiased;
     display:flex; flex-direction:column; align-items:center;
   }
-  .app{width:100%; max-width:1000px; padding:14px 18px 22px; display:flex; flex-direction:column; gap:12px; min-height:calc(100% - 56px)}
+  .app{width:100%; max-width:1000px; padding:14px 18px 22px; display:flex; flex-direction:column; gap:12px; min-height:calc(100% - var(--topbar-h))}
 
   /* ---------- 顶栏 ---------- */
   header{display:flex; align-items:center; gap:14px; flex-wrap:wrap}
@@ -74,7 +74,7 @@
   /* ---------- 画布 ---------- */
   .canvasWrap{position:relative; margin:2px auto 0; border-radius:16px; overflow:hidden;
     box-shadow:var(--shadow); border:1px solid var(--line); background:var(--panel2); flex:0 0 auto}
-  canvas{display:block; touch-action:none; cursor:crosshair}
+  canvas{display:block;  cursor:crosshair}
   .overlay{
     position:absolute; inset:0; display:none; place-items:center; text-align:center;
     background:color-mix(in srgb, var(--panel) 82%, transparent); backdrop-filter:blur(6px);
@@ -93,28 +93,6 @@
 
   .hintbar{text-align:center; font-size:12px; color:var(--muted); line-height:1.4; margin-top:-2px}
 
-  /* ---------- 方向键 ---------- */
-  .dpad{display:none; justify-content:center; margin:0 auto; gap:8px; padding-top:2px}
-  .dpad button{
-    width:58px; height:58px; border-radius:16px; border:1px solid var(--line); background:var(--panel);
-    color:var(--text); font-size:20px; cursor:pointer; user-select:none; -webkit-user-select:none;
-    display:grid; place-items:center; transition:.1s; touch-action:none;
-  }
-  .dpad button.active{background:var(--accent); border-color:var(--accent); color:#fff; transform:scale(.94)}
-  .dpadGrid{display:grid; grid-template-columns:repeat(3,58px); grid-template-rows:repeat(2,58px); gap:8px}
-  .dpadGrid button:nth-child(1){grid-area:1/2}
-  .dpadGrid button:nth-child(2){grid-area:2/1}
-  .dpadGrid button:nth-child(3){grid-area:2/2}
-  .dpadGrid button:nth-child(4){grid-area:2/3}
-  @media (pointer:coarse), (max-width:820px){ .dpad{display:flex} }
-  @media (max-width:640px){
-    .app{padding:12px 12px 18px; gap:10px}
-    .diffs .diff{padding:6px 9px; font-size:12px}
-    .stat{flex:1 1 42%; padding:6px 10px}
-    .stat strong{font-size:15px}
-    .sub{display:none}
-    .btn{padding:7px 10px}
-  }
 </style>
 <script src="/version-check.js" defer></script>
 </head>
@@ -160,14 +138,7 @@
   </div>
   <div class="hintbar" id="hintbar">方向键 / WASD 移动 · 空格提示 · R 重开</div>
 
-  <div class="dpad">
-    <div class="dpadGrid">
-      <button data-dir="up">▲</button>
-      <button data-dir="left">◀</button>
-      <button data-dir="down">▼</button>
-      <button data-dir="right">▶</button>
-    </div>
-  </div>
+
 </div>
 
 <script>
@@ -413,8 +384,6 @@ function resize(){
 function applyTheme(){
   document.documentElement.setAttribute('data-theme', theme);
   C = PALETTE[theme] || PALETTE.dark;
-  var tb = document.querySelector('.site-topbar');
-  if(tb) tb.classList.toggle('on-dark', theme === 'dark');
   try{ localStorage.setItem(LS+'.theme', theme); }catch(e){}
 }
 
@@ -831,17 +800,7 @@ window.addEventListener('keydown', e => {
 window.addEventListener('keyup', e => { if(KEYMAP[e.code]) keys[KEYMAP[e.code]] = false; });
 window.addEventListener('blur', () => { keys.up = keys.down = keys.left = keys.right = false; });
 
-document.querySelectorAll('[data-dir]').forEach(btn => {
-  const dir = btn.dataset.dir;
-  const on  = e => { e.preventDefault(); keys[dir] = true;  btn.classList.add('active'); };
-  const off = e => { keys[dir] = false; btn.classList.remove('active'); };
-  btn.addEventListener('pointerdown', on);
-  btn.addEventListener('pointerup', off);
-  btn.addEventListener('pointercancel', off);
-  btn.addEventListener('pointerleave', off);
-});
-
-// 拖拽 / 滑动摇杆
+// 鼠标拖动
 let drag = null;
 cv.addEventListener('pointerdown', e => {
   drag = { x:e.clientX, y:e.clientY, id:e.pointerId };

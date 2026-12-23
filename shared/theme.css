@@ -1,204 +1,64 @@
-/* =========================================================
-   shared/theme.css — 全站共享设计系统
-   引入方式：在页面 </head> 前加
-     <link rel="stylesheet" href="/shared/theme.css" />
-   注意：请放在本页面自己的 style.css / <style> **之前**，
-   页面局部样式可以覆盖这里的默认值。
-
-   修改本文件 = 全站 21 个页面同步生效（部署到 Cloudflare
-   Pages 后由根目录 _headers 控制 no-cache 校验）。
-   ========================================================= */
-
-/* ---------------------------------------------------------
-   1. 设计 Token（全站唯一定义处，各页只引用 var(--xxx)）
-   --------------------------------------------------------- */
+/* Desktop base, loaded before page styles. */
 :root {
-  /* 色板 */
-  --bg: #f6f8fb;                 /* 页面背景 */
-  --card: #ffffff;               /* 卡片 / 面板背景 */
-  --border: #e6e9ef;             /* 细边框 */
-  --text: #1f2937;               /* 正文色 */
-  --muted: #6b7280;              /* 次要文字 */
-  --accent: #2563eb;             /* 主色 */
-  --accent-strong: #1d4ed8;      /* 主色 hover / 按下 */
-  --accent-soft: #eff4ff;        /* 主色浅底（徽标 / 选中态） */
-  --violet: #7c3aed;             /* 辅助紫（图标渐变第二色） */
-
-  /* 圆角阶梯 */
-  --radius-sm: 8px;              /* 按钮 / 小控件 */
-  --radius: 12px;                /* 卡片 / 面板 */
-  --radius-lg: 16px;             /* 大卡片 */
-  --radius-pill: 999px;          /* 药丸标签 */
-
-  /* 阴影 */
-  --shadow: 0 1px 3px rgba(16, 24, 40, .06), 0 8px 24px rgba(16, 24, 40, .05);
-  --shadow-hover: 0 12px 32px rgba(37, 99, 235, .12);
-
-  /* 字体（全站唯一定义处；游戏页主题字体只允许出现在内容区） */
-  --font: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-
-  /* 字号阶梯 */
-  --fs-title: 26px;              /* 页面主标题 */
-  --fs-heading: 18px;            /* 区块标题 */
-  --fs-body: 14px;               /* 正文 */
-  --fs-small: 12px;              /* 说明 / 徽标 */
-
-  /* 顶栏 */
-  --topbar-h: 56px;
+  --bg:#f5f6fb;
+  --card:#fff;
+  --border:#e1e3ee;
+  --text:#1c2038;
+  --muted:#696f88;
+  --accent:#6745e7;
+  --accent-strong:#5132c9;
+  --accent-soft:#efebff;
+  --violet:#8b5cf6;
+  --radius-sm:8px;
+  --radius:12px;
+  --radius-lg:16px;
+  --radius-pill:999px;
+  --shadow:0 2px 5px #23205505, 0 6px 20px #25205d06;
+  --shadow-hover:0 9px 26px #2f256519;
+  --font:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  --font-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --fs-title:26px;
+  --fs-heading:18px;
+  --fs-body:14px;
+  --fs-small:12px;
+  --topbar-h:56px;
+  --desktop:1200px;
+  --shelf:min(91%,1680px);
 }
-
-/* ---------------------------------------------------------
-   2. 基础重置（低特异性，页面局部样式可覆盖）
-   --------------------------------------------------------- */
-* { box-sizing: border-box; }
-
-html { -webkit-text-size-adjust: 100%; }
-
-body {
-  margin: 0;
-  font-family: var(--font);
-  font-size: var(--fs-body);
-  line-height: 1.6;
-  color: var(--text);
-  background: var(--bg);
+* { box-sizing:border-box }
+html, body { min-width:var(--desktop) }
+body { margin:0; color:var(--text); background:var(--bg); font:var(--fs-body)/1.6 var(--font) }
+h1,h2,h3,h4,h5,h6 { font-family:var(--font); line-height:1.3 }
+button,input,select,textarea { font:inherit; accent-color:var(--accent) }
+a { color:var(--accent) }
+:focus-visible { outline:3px solid #9a86ff; outline-offset:3px }
+svg.lab-icon {
+  display:inline-block; flex:none; vertical-align:-.2em; width:1.25em; height:1.25em;
+  fill:none; stroke:currentColor; stroke-width:1.85; stroke-linejoin:round; stroke-linecap:round;
 }
-
-h1, h2, h3, h4, h5, h6 { font-family: var(--font); line-height: 1.3; }
-
-button, input, select, textarea { font: inherit; }
-
-a { color: var(--accent); }
-
+body .site-topbar {
+  position:sticky; top:0; z-index:999; flex:none; display:flex; align-items:center;
+  width:100%; height:var(--topbar-h); margin:0; padding:0;
+  background:#1d1943; color:#fff; font:500 14px/1.4 var(--font); letter-spacing:normal;
+}
+.lab-nav,.lab-actions,.site-topbar a { display:flex; align-items:center }
+.site-topbar .lab-nav { width:100%; margin:auto; padding:0 30px; gap:22px }
+.site-topbar a { gap:8px; color:#dfdafa; text-decoration:none; white-space:nowrap; padding:0; min-height:0 }
+.site-topbar a:hover,.site-topbar a[aria-current] { color:#fff; text-shadow:0 0 12px #b1aaff }
+.site-topbar .lab-brand { color:white; font-size:20px; letter-spacing:.4px; font-weight:800; gap:10px }
+.site-topbar .lab-brand img { width:34px; height:34px; filter:none }
+.site-topbar .lab-back { padding-left:22px; border-left:1px solid #ffffff38 }
+.site-topbar .lab-actions { gap:26px; margin-left:auto }
+.site-topbar .lab-nav h1 {
+  color:white; font:650 16px/1.4 var(--font); padding:0; margin:0; letter-spacing:normal;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+.site-topbar h1::before { content:"/"; color:#938bb7; margin-right:20px; font-weight:400 }
+.site-topbar .history-actions { margin-left:auto }
+@media print { body .site-topbar { display:none } html,body { min-width:0 } }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+  *,*::before,*::after { transition-duration:.01ms !important; animation-duration:.01ms !important }
 }
-
-/* ---------------------------------------------------------
-   3. 统一顶栏 .site-topbar（浅色变体，默认）
-   由 shared/layout.js 渲染，结构：
-   <header class="site-topbar">
-     <a class="brand" href="/"><span class="brand-mark">✦</span><span class="brand-name">宝贝实验室</span></a>
-     <h1 class="title">页面标题</h1>
-     <span class="cat">工具</span>
-   </header>
-   主题色用 --nav-accent：变体各给默认值，页面可用 data-color 覆盖。
-   --------------------------------------------------------- */
-.site-topbar {
-  --nav-accent: var(--accent);
-  position: sticky;
-  top: 0;
-  z-index: 999;
-  width: 100%;
-  height: var(--topbar-h);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 0 clamp(16px, 4vw, 32px);
-  background: rgba(255, 255, 255, .82);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--border);
-}
-
-.site-topbar .brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--nav-accent);
-  text-decoration: none;
-  transition: opacity .15s ease;
-}
-
-.site-topbar .brand:hover { opacity: .78; }
-
-/* 品牌标识：圆角方块 + 符号，避免生硬的“← 文字” */
-.site-topbar .brand-mark {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1;
-  color: #fff;
-  background: var(--nav-accent);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, .15);
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--nav-accent) 35%, transparent);
-}
-
-.site-topbar .brand-name { white-space: nowrap; }
-
-.site-topbar .cat {
-  font-size: var(--fs-small);
-  font-weight: 600;
-  color: var(--nav-accent);
-  padding: 4px 12px;
-  border-radius: var(--radius-pill);
-  background: var(--accent-soft);
-  background: color-mix(in srgb, var(--nav-accent) 12%, transparent);
-  white-space: nowrap;
-}
-
-/* 页面标题（可选，放在 brand 与 cat 之间，自动占满中间空间） */
-.site-topbar .title {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  font-size: var(--fs-heading);
-  font-weight: 700;
-  color: var(--text);
-  line-height: 1.3;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-@media (max-width: 560px) {
-  .site-topbar { height: auto; min-height: var(--topbar-h); flex-wrap: wrap; padding: 10px clamp(16px, 4vw, 32px); }
-  .site-topbar .title { font-size: 15px; }
-  .site-topbar .cat { display: none; }
-}
-
-/* 深色变体：游戏页（霓虹 / 科技 / 街机等深色主题）加 .on-dark */
-.site-topbar.on-dark {
-  --nav-accent: #38bdf8;
-  background: rgba(10, 14, 23, .75);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-  border-bottom-color: rgba(255, 255, 255, .08);
-}
-
-.site-topbar.on-dark .brand-name { color: #e5e7eb; }
-.site-topbar.on-dark .brand:hover .brand-name {
-  color: #ffffff;
-  text-shadow: 0 0 12px currentColor;
-}
-
-.site-topbar.on-dark .title { color: #e5e7eb; }
-
-.site-topbar.on-dark .cat {
-  color: #9ca3af;
-  background: rgba(255, 255, 255, .08);
-}
-
-/* 浅纸色变体：卡通风游戏页（如植物保卫战）加 .on-paper */
-.site-topbar.on-paper {
-  --nav-accent: #3f9c52;
-  background: rgba(244, 236, 216, .9);
-  border-bottom-color: rgba(31, 41, 55, .12);
-}
-.site-topbar.on-paper .brand-name { color: #2f6d3a; }
-.site-topbar.on-paper .cat { color: #6b5b3e; background: rgba(31, 41, 55, .06); }
-
-/* ---------------------------------------------------------
-   4. 通用组件类（页面可选用，可被页面局部样式覆盖）
-   --------------------------------------------------------- */
 
 /* 卡片 */
 .t-card {
@@ -237,7 +97,7 @@ a { color: var(--accent); }
   color: #fff;
   background: var(--accent-strong);
   border-color: var(--accent-strong);
-  box-shadow: 0 6px 16px rgba(37, 99, 235, .18);
+  box-shadow: 0 6px 16px #6745e733;
 }
 
 .t-btn-ghost {

@@ -120,7 +120,7 @@
         difficulty: $('difficulty').value,
         tolerance: $('tolerance').value
       }));
-    } catch (_) { /* 隐私模式下忽略 */ }
+    } catch (_) { /* 存储不可用时忽略 */ }
   }
   function loadOptions() {
     let saved = {};
@@ -273,7 +273,6 @@
     const GAP = 8, M = 8;
     p.classList.remove('up');
     p.style.maxHeight = '';
-    if (getComputedStyle(p).position === 'fixed') return;   // 窄屏是贴底浮层，不用算
     const box = p.offsetParent || p.parentElement;           // .answer-body
     const boxTop = box.getBoundingClientRect().top;
     const boxBottom = boxTop + box.offsetHeight;

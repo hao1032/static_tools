@@ -55,7 +55,7 @@ class Pane {
     this.observer.observe(host);
     renderer.domElement.addEventListener('pointerdown', (e) => {
       this.anchor = null;
-      if (e.pointerType === 'touch' || e.button !== 0 || e.shiftKey) return;
+      if (e.button !== 0 || e.shiftKey) return;
       if (onSelect && !e.altKey) {
         // Claim the gesture before OrbitControls registers its drag listeners.
         e.stopImmediatePropagation();

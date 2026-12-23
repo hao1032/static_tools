@@ -1,4 +1,4 @@
-/* pdf-a4 网页版交互：全部逻辑在本地浏览器，文件不上传 */
+/* pdf-a4 网页版交互：网页交互脚本 */
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };

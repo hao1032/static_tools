@@ -340,9 +340,7 @@
 
   /* 预览里有两种拖动，靠「抓哪里」区分：
      · 按住照片本体拖 = 调取景（原有行为，不动）
-     · 抓格子左上角的序号、或长按格子再拖 = 与另一个格子交换照片
-     长按阈值给得短一点，触摸屏上不用等太久。 */
-  const LONG_PRESS_MS = 320;
+     · 抓格子左上角的序号 = 与另一个格子交换照片 */
   const MOVE_TOL = 6;
 
   let drag = null;    // 调取景
@@ -351,7 +349,6 @@
   let ghost = null;   // 跟着指针走的浮层
 
   function clearPress() {
-    if (press && press.timer) clearTimeout(press.timer);
     press = null;
   }
 
@@ -468,14 +465,7 @@
         beginSwap(i, e.clientX, e.clientY, el);
         return;
       }
-      // 其余位置：先按住，按住不动才切到换位；一动就是调取景（触摸屏走这条）
-      press = { i: i, pid: pid, x: e.clientX, y: e.clientY, el: el, timer: 0 };
-      press.timer = setTimeout(() => {
-        if (!press) return;
-        const p = press;
-        press = null;
-        beginSwap(p.i, p.x, p.y, p.el);
-      }, LONG_PRESS_MS);
+      press = { i, pid, x: e.clientX, y: e.clientY, el };
     });
 
     window.addEventListener('pointermove', (e) => {

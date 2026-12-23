@@ -312,8 +312,7 @@ function showStep(number, autoplay = true) {
     draw(lesson.path[0], lesson.path.length === 1 ? 0 : 1);
     animate(lesson.path);
   } else draw(lesson.path.at(-1));
-  if (autoplay && (scene.getBoundingClientRect().top < 56 ||
-      (innerWidth <= 800 && $('next').getBoundingClientRect().bottom > innerHeight))) {
+  if (autoplay && scene.getBoundingClientRect().top < document.querySelector('.site-topbar').offsetHeight) {
     document.querySelector('.workspace').scrollIntoView({ block: 'start' });
   }
 }
@@ -364,7 +363,7 @@ $('presets').onclick = $('lesson').onclick = event => {
   } else animate([x, target]);
 };
 
-// 在 SVG 坐标系中保留手指与 OC 的夹角，抓住纸板中间也不会突然跳动。
+// 在 SVG 坐标系中保留鼠标与 OC 的夹角，抓住纸板中间也不会突然跳动。
 let drag = null;
 function pointerAngle(event) {
   const p = new DOMPoint(event.clientX, event.clientY).matrixTransform(scene.getScreenCTM().inverse());

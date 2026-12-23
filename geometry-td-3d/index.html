@@ -2,18 +2,17 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="theme-color" content="#03070f" />
 <meta name="color-scheme" content="dark" />
 <meta name="description" content="几何矩阵：抽象霓虹几何风格的 3D 塔防。在浮空六边形晶格上部署多面体阵列，拦截沿能量沟槽涌向核心的几何构造体。" />
 <title>几何矩阵 · 3D 塔防</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Crect width='16' height='16' fill='%2303070f'/%3E%3Cpath d='M8 1l6 4v6l-6 4-6-4V5z' fill='%231fe3ff'/%3E%3Cpath d='M8 5l3 2v2l-3 2-3-2V7z' fill='%23ff4fd8'/%3E%3C/svg%3E" />
-<link rel="stylesheet" href="/shared/theme.css" />
+<link rel="icon" href="/shared/mark.svg">
+  <link rel="stylesheet" href="/shared/theme.css" />
 <link rel="stylesheet" href="./style.css" />
 <script src="/version-check.js" defer></script>
 </head>
 <body>
-  <script src="/shared/layout.js" data-title="几何矩阵 · 3D 塔防" data-cat="游戏" data-variant="on-dark"></script>
+  <script src="/shared/layout.js" data-title="几何矩阵 · 3D 塔防" data-cat="游戏"></script>
 
 <main id="stage">
   <canvas id="gl"></canvas>
@@ -35,7 +34,7 @@
       </button>
 
       <div class="tools">
-        <button id="autoBtn" class="chip on" type="button" title="AI 指挥官自动建造 / 升级；任何手动操作即接管">AI 指挥：开</button>
+        <button id="autoBtn" class="chip on" type="button" title="自动建造和升级，手动操作可接管">自动指挥：开</button>
         <button id="speedBtn" class="chip" type="button" title="切换倍速（Tab）">×1</button>
         <button id="pauseBtn" class="chip" type="button" title="暂停 / 继续（P）">暂停</button>
         <button id="soundBtn" class="chip" type="button" title="音效开关（M）">♪ 音效</button>
@@ -82,7 +81,7 @@
     <div class="modal-card intro-card">
       <div class="eyebrow">POLYHEDRON DEFENSE // 抽象霓虹几何</div>
       <h2>几何矩阵</h2>
-      <p class="lede">在浮空的六边形晶格上部署多面体阵列，拦截沿能量沟槽涌向核心的几何构造体。AI 指挥官会替你布防，任何手动操作即刻接管指挥权。</p>
+      <p class="lede">在浮空的六边形晶格上部署多面体阵列，拦截沿能量沟槽涌向核心的几何构造体。默认自动布防，手动操作即可接管。</p>
       <div class="field-grid" id="fieldGrid"></div>
       <div class="intro-cols">
         <div><span>01</span><b>五类阵列 · 各三级</b><small>速射 / 范围爆炸 / 连锁减速 / 光环增益 / 持续激光，机制互补</small></div>
@@ -93,7 +92,7 @@
         <button id="startBtn" class="primary" type="button">开始防御</button>
         <button id="introHelpBtn" class="ghost" type="button">玩法说明</button>
       </div>
-      <p class="foot">鼠标拖动旋转 · 滚轮缩放 · 触屏拖动 / 双指缩放 · 快捷键 1–5 选阵列 · 空格催战</p>
+      <p class="foot">鼠标拖动旋转 · 滚轮缩放 · 快捷键 1–5 选阵列 · 空格催战</p>
     </div>
   </div>
 
@@ -120,7 +119,7 @@
         <div>
           <h3>操作</h3>
           <ul>
-            <li><b>视角：</b>鼠标拖动旋转，滚轮缩放；触屏单指拖动，双指缩放。</li>
+            <li><b>视角：</b>鼠标拖动旋转，滚轮缩放。</li>
             <li><b>部署：</b>点击发光基座弹出面板，选择阵列建造；或按 1–5 / 点击底栏选型后直接点基座。</li>
             <li><b>升级 / 出售：</b>点击己方阵列，面板显示当前属性、下一级预览与回收价（投入的 60%）。</li>
             <li><b>快捷键：</b>1–5 选阵列，空格 催战，P 暂停，Tab 倍速，M 音效，Esc 关闭面板。</li>

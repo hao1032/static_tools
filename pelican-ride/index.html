@@ -1,12 +1,15 @@
 <!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>鹈鹕的海滨骑行</title>
-<style>
+<link rel="icon" href="/shared/mark.svg">
+  <link rel="stylesheet" href="/shared/theme.css">
+  <style>
 body{margin:0;background:#99e1eb}
-svg{display:block;width:100%;height:100dvh;cursor:pointer}
+body > svg{display:block;width:100%;height:calc(100vh - var(--topbar-h));cursor:pointer}
 </style>
+<body>
+  <script src="/shared/layout.js" data-title="鹈鹕的海滨骑行" data-cat="教育"></script>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 650" role="button" tabindex="0" aria-label="暂停骑行">
 <title>鹈鹕的海滨骑行</title>
 <defs>
@@ -77,10 +80,10 @@ svg{display:block;width:100%;height:100dvh;cursor:pointer}
 </g>
 </svg>
 <script>
-const scene = document.querySelector('svg')
+const scene = document.querySelector('body > svg')
 const byId = id => document.getElementById(id)
 function resize(){
-  const ratio = innerWidth / innerHeight
+  const ratio = scene.clientWidth / scene.clientHeight
   const width = Math.max(580, 650 * ratio)
   const height = width / ratio
   scene.setAttribute('viewBox', [500-width/2, 325-height/2, width, height].join(' '))

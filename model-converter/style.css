@@ -1,9 +1,9 @@
 body {
-  --ink: #18373e;
-  --brand: #08796f;
-  --line: #dae4e6;
-  --dim: #60757e;
-  background: #f1f5f6;
+  --ink: var(--text);
+  --brand: var(--accent);
+  --line: var(--border);
+  --dim: var(--muted);
+  background: var(--bg);
   color: var(--ink);
 }
 [hidden] {
@@ -424,7 +424,7 @@ summary {
   position: absolute;
   pointer-events: none;
   border: 1px solid var(--brand);
-  background: #08796f20;
+  background: var(--accent)20;
 }
 #selectionTips {
   text-align: center;
@@ -542,124 +542,4 @@ dialog {
 }
 dialog::backdrop {
   background: #0b253c55;
-}
-@media (max-width: 1050px) {
-  main {
-    padding: 0 10px 10px;
-  }
-  .workspace {
-    grid-template-columns: 190px minmax(0, 1fr) 232px;
-    gap: 8px;
-  }
-  section,
-  .actions {
-    padding: 13px;
-  }
-  .tools {
-    gap: 10px;
-  }
-  #empty {
-    inset: 100px 4% 24px;
-  }
-}
-@media (max-width: 850px) {
-  .workspace {
-    grid-template-columns: 1fr 260px;
-  }
-  .stage {
-    grid-row: 1;
-    min-height: 505px;
-  }
-  .left {
-    grid-column: 1/-1;
-    grid-row: 2;
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-  }
-  .left section {
-    min-width: 0;
-    border-top: none;
-  }
-  .secure {
-    display: none;
-  }
-}
-@media (max-width: 630px) {
-  .viewbar button,
-  .viewbar select,
-  .viewbar summary {
-    padding: 5px 6px;
-  }
-  .viewbar .icon {
-    padding: 5px;
-  }
-  .viewbar .segment button {
-    padding: 5px;
-  }
-  .viewbar {
-    gap: 3px;
-  }
-  .workspace {
-    display: flex;
-    flex-direction: column;
-  }
-  .stage {
-    order: -2;
-    min-height: 425px;
-  }
-  .right {
-    order: -1;
-  }
-  .tools {
-    flex-wrap: wrap;
-    padding: 9px 0;
-  }
-  .modes {
-    order: 3;
-    width: 100%;
-  }
-  .left {
-    display: flex;
-  }
-  .tree {
-    max-height: 260px;
-  }
-  footer {
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  footer .spacer {
-    flex-basis: 100%;
-  }
-  .viewbar {
-    padding: 6px;
-  }
-  .hero {
-    width: 77px;
-    height: 77px;
-    margin-bottom: 12px;
-  }
-  #empty {
-    inset: 90px 5% 22px;
-  }
-  #formats {
-    margin: 7px 0 12px;
-  }
-  #views:has(.pane + .pane) {
-    flex-direction: column;
-    min-height: 510px;
-  }
-  .pane + .pane {
-    border-left: none;
-    border-top: 1px solid #b6cbcf;
-  }
-  .stage:fullscreen {
-    overflow: auto;
-  }
-  .caption {
-    font-size: 11px;
-  }
-  #tips {
-    display: none;
-  }
 }

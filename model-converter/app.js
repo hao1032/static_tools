@@ -316,7 +316,7 @@ function refresh() {
   pressed($('compressMode'), compress);
   $('conversion').hidden = compress;
   $('compression').hidden = !compress;
-  $('display').options[0].textContent = matchMedia('(max-width:630px)').matches ? '上下对比' : '左右对比';
+  $('display').options[0].textContent = '左右对比';
   $('formats').innerHTML = compress
     ? 'STL · 3MF<br>其他格式请先转换'
     : 'STEP · IGES · BREP · STL · 3MF<br>OBJ · PLY · GLB · glTF';
@@ -382,7 +382,7 @@ function refresh() {
           ? '离散精度已调整，转换时重新生成网格。'
           : '模型已就绪',
     );
-  else status('就绪', '模型不会上传至服务器');
+  else status('就绪', '打开模型或试用示例');
 }
 
 function invalidate() {

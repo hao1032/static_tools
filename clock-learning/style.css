@@ -395,34 +395,6 @@
   font-family: inherit;
 }
 
-@media (max-width: 900px) {
-  .layout { grid-template-columns: 1fr; padding: 20px 16px 56px; gap: 18px; }
-  .clock-pane { order: -1; }
-  .panel .card { position: static; }
-  #clock { max-width: 350px; }
-  .options-card { flex-direction: column; align-items: flex-start; gap: 14px; }
-
-  /* 窄屏：出题与讲解按钮排在一行，缩紧内边距避免换行 */
-  .clock-actions { gap: 10px; }
-  .clock-actions .btn,
-  .clock-actions .btn-explain { padding: 9px 14px; font-size: 13.5px; }
-
-  /* 窄屏：输入框常在屏幕下方，改成贴着屏幕底部的浮层，保证整块都能看见 */
-  .picker {
-    position: fixed;
-    left: 14px;
-    right: 14px;
-    top: auto;
-    bottom: 14px;
-    max-height: 70vh;
-    overflow-y: auto;
-    animation: popInSheet .16s ease-out;
-  }
-  .picker.up { top: auto; bottom: 14px; }
-  .digit-cols { gap: 10px; }
-  .digit-col { padding: 6px 6px 7px; gap: 5px; }
-  .g-digit button { height: 34px; }
-}
 @keyframes popInSheet {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: none; }

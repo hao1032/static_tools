@@ -309,36 +309,7 @@
 }
 .mini select:hover { border-color: var(--accent); }
 
-/* ---------------- 窄屏 ---------------- */
-@media (max-width: 900px) {
-  .layout { grid-template-columns: 1fr; padding: 18px 14px 52px; gap: 16px; }
-  .panel .card { position: static; }
 
-  /* 两张脸仍并排，但整体缩小、靠上，让口型和单词同屏可见 */
-  .stage-wrap { gap: 10px; }
-  .face-fig svg { max-height: 168px; }
-  .face-fig figcaption { font-size: 11px; }
-
-  .wc-word { font-size: 33px; }
-  .wc-emoji { font-size: 26px; }
-  .wc-meaning { font-size: 16px; }
-
-  .cue-bar { min-height: 42px; padding: 8px 12px; gap: 8px; margin-bottom: 14px; }
-  .cue-ph { font-size: 18px; }
-  .cue-tip { font-size: 12.5px; }
-
-  .card-actions { gap: 8px; }
-  .card-actions .btn { flex: 1 1 calc(50% - 8px); padding: 9px 10px; font-size: 13.5px; }
-
-  .word-list { max-height: none; }
-  .options-card { flex-direction: column; align-items: flex-start; gap: 12px; padding: 14px 16px; }
-  .options-group { gap: 12px; }
-  .mini select { max-width: 150px; }
-}
-
-@media (max-width: 420px) {
-  .wl-phon { display: none; }
-}
 
 /* 系统开启「减少动态效果」：口型不做缓动过渡，直接切到目标形状 */
 @media (prefers-reduced-motion: reduce) {

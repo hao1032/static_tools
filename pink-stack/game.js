@@ -250,12 +250,6 @@
   startButton.addEventListener('click', () => { if (paused) togglePause(); else begin(); });
   $('#pause').addEventListener('click', togglePause);
   $('#sound').addEventListener('click', (event) => { soundOn = !soundOn; event.currentTarget.classList.toggle('muted',!soundOn); event.currentTarget.textContent = soundOn ? '♫' : '♪'; event.currentTarget.setAttribute('aria-label', soundOn ? '关闭音效' : '开启音效'); });
-  const actions = {left:()=>move(-1,0),right:()=>move(1,0),down:()=>move(0,1),rotate,drop:hardDrop};
-  document.querySelectorAll('[data-action]').forEach(button => {
-    const action = actions[button.dataset.action]; let timer;
-    button.addEventListener('pointerdown', event => { event.preventDefault(); action(); if (['left','right','down'].includes(button.dataset.action)) timer = setInterval(action, 110); });
-    ['pointerup','pointerleave','pointercancel'].forEach(name => button.addEventListener(name, () => clearInterval(timer)));
-  });
   document.addEventListener('keydown', event => {
     const keys = {ArrowLeft:()=>move(-1,0),ArrowRight:()=>move(1,0),ArrowDown:()=>move(0,1),ArrowUp:rotate,x:rotate,X:rotate,' ':hardDrop};
     if (keys[event.key]) { event.preventDefault(); keys[event.key](); }

@@ -103,10 +103,10 @@
 .cell {
   position: absolute;
   cursor: pointer;
-  touch-action: none;
+
   user-select: none;
   -webkit-user-select: none;
-  -webkit-touch-callout: none;
+
 }
 .cell.has-photo { cursor: grab; }
 .cell.has-photo:active { cursor: grabbing; }
@@ -370,12 +370,4 @@ input[type="range"]::-moz-range-thumb { width: 12px; height: 12px; border: 2px s
   .print-root { display: block; }
   .print-root img { display: block; width: 100%; height: auto; }
   @page { margin: 0; }
-}
-
-/* 窄屏 */
-@media (max-width: 980px) {
-  .layout { grid-template-columns: 1fr; padding: 18px 14px 48px; }
-  .panel { order: 2; }
-  .stage { height: clamp(260px, 44vh, 460px); padding: 12px; }
-  .preset-row { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 }

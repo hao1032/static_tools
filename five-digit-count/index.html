@@ -2,9 +2,9 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>五位数计数 · 动画讲解</title>
-<link rel="stylesheet" href="/shared/theme.css" />
+<link rel="icon" href="/shared/mark.svg">
+  <link rel="stylesheet" href="/shared/theme.css" />
 <style>
   /* 标准设计 token 来自 /shared/theme.css；以下为旧变量别名映射 + 页面专有色 */
   :root{
@@ -194,37 +194,11 @@
   .fb.ok{color:#166534} .fb.no{color:#b91c1c}
   footer{color:var(--ink3);font-size:13px;text-align:center;padding:10px 0 0}
 
-  @media (max-width:760px){
-    .wrap{padding:20px 14px 56px}
-    .card{padding:18px 15px}
-    .hero h1{font-size:23px}
-    .hero .q{font-size:15px}
-    .board{padding:20px 10px 16px}
-    .slots{gap:7px}
-    .slot{width:56px;height:66px;font-size:32px;border-radius:10px}
-    .plabel{font-size:11px}
-    .d{width:40px;height:46px;font-size:20px;border-radius:9px}
-    .pool{gap:6px}
-    .steps{gap:5px}
-    .step-chip{padding:6px 9px;font-size:12px}
-    .order-row{gap:8px;padding:9px}
-    .seg{width:100%}
-    .seg button{flex:1;padding:7px 5px;font-size:12px;white-space:normal}
-    .brow .bk{min-width:0}
-    .explain{padding:14px 12px;gap:11px}
-    .ex-no{flex-basis:40px;height:40px;font-size:12px}
-    .ex-body h3{font-size:15px}
-    .ex-body p{font-size:13.5px}
-    .hint{display:none}
-    .calc{gap:6px;padding:12px}
-    .factor{min-width:40px;font-size:17px}
-    .total{font-size:22px;min-width:76px}
-  }
 </style>
 <script src="/version-check.js" defer></script>
 </head>
 <body>
-  <script src="/shared/layout.js" data-title="五位数计数 · 动画讲解" data-cat="教育"></script>
+  <script src="/shared/layout.js" data-title="五位数计数" data-cat="教育"></script>
 <div class="wrap">
 
   <header class="hero">
@@ -328,8 +302,6 @@
     <p class="muted small" style="margin:0 0 6px">点选项立刻出结果，答错会给出解析。</p>
     <div id="quiz"></div>
   </section>
-
-  <footer>纯静态单文件 · 无外部依赖 · 所有动画在浏览器本地运行</footer>
 </div>
 
 <script>

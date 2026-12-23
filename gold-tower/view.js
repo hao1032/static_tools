@@ -11,16 +11,14 @@ function createView(canvas) {
   let visibleRows;
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
-    const sidePanel = w/h>=1.3;
-    const scale = Math.min(w/720, sidePanel?h/980:Math.max(h*.5,h-185)/790);
+    const scale = Math.min(w/720, h/980);
 
     const focal = scale * 3030;
     camera.aspect = w/h;
     camera.fov = THREE.MathUtils.radToDeg(2*Math.atan(h/(2*focal)));
     camera.updateProjectionMatrix();
     // Keep the spawn and landing area between the HUD and the controls.
-    camera.projectionMatrix.elements[9] = sidePanel ? Math.min(.12,80/h) :
-      Math.max((scale*950/h-1)*.70, (scale*866+106)/h-1);
+    camera.projectionMatrix.elements[9] = Math.min(.12,80/h);
     visibleRows = Math.ceil(h / (scale*26)) + 8;
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2, 1700 / Math.max(w,h)));
     renderer.setSize(w,h,false);

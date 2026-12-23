@@ -2,9 +2,9 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>数轴上的两条动线段 PQ、MN · 动画讲解</title>
-<link rel="stylesheet" href="/shared/theme.css" />
+<link rel="icon" href="/shared/mark.svg">
+  <link rel="stylesheet" href="/shared/theme.css" />
 <style>
   /* 标准设计 token 来自 /shared/theme.css；以下为旧变量别名映射 + 页面专有色 */
   :root{
@@ -55,7 +55,7 @@
     border-radius:9px;padding:7px 13px}
   .status b{color:var(--ink)}
   canvas{display:block;width:100%}
-  .scene-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .scene-scroll{overflow-x:auto;}
   .scene-scroll canvas{min-width:720px}
   #scene{border-radius:10px}
 
@@ -122,27 +122,11 @@
   .kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:1px 6px;font-size:12px;
     font-family:ui-monospace,Menlo,monospace;background:#fff;color:var(--ink2)}
 
-  @media (max-width: 680px){
-    .wrap{padding:20px 14px 56px}
-    .card{padding:18px 16px}
-    .stage{padding:16px 14px 18px}
-    .hero h1{font-size:22px;line-height:1.45}
-    .hero p{font-size:13.5px}
-    .seg{display:flex;width:100%}
-    .seg button{flex:1;padding:8px 6px;font-size:12.5px;white-space:nowrap}
-    .stage-head{gap:10px}
-    .status{font-size:12.5px}
-    .data{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
-    .item .v{font-size:15px}
-    table{font-size:13px}
-    th,td{padding:7px 8px}
-    .controls{gap:9px}
-  }
 </style>
 <script src="/version-check.js" defer></script>
 </head>
 <body>
-  <script src="/shared/layout.js" data-title="数轴动线段 · 动画讲解" data-cat="教育"></script>
+  <script src="/shared/layout.js" data-title="数轴动线段" data-cat="教育"></script>
 <div class="wrap">
 
   <header class="hero">
@@ -362,8 +346,6 @@
       (3) t = 5.5、8.5、18.25、19.75
     </div>
   </section>
-
-  <footer>动画由 canvas 实时绘制 · 全部关键时间点均用数值模拟复核过</footer>
 </div>
 
 <script>

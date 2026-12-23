@@ -258,7 +258,7 @@ input[type="color"] {
   position: absolute; inset: 0;
   width: 100%; height: 100%;
   image-rendering: -webkit-optimize-contrast;
-  cursor: grab; touch-action: none;
+  cursor: grab;
 }
 .preview-meta { margin-top: 20px; color: var(--muted); font-size: 13px; }
 .export-card { margin-top: 28px; }
@@ -273,8 +273,3 @@ input[type="color"] {
 }
 .tile canvas { position: relative; z-index: 1; }
 .tile span { font-size: 11px; color: var(--muted); position: relative; z-index: 1; }
-
-@media (max-width: 860px) {
-  .layout { grid-template-columns: 1fr; }
-  .preview-pane { position: static; order: -1; }
-}

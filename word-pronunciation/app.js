@@ -677,7 +677,7 @@
           <span class="wl-meaning">${w.meaning}</span>
         </div>
         <span class="wl-tick">✓</span>
-        <button class="wl-play" type="button" aria-label="播放">🔊</button>
+        <button class="wl-play" type="button" aria-label="播放"><span data-icon="sound" aria-hidden="true"></span></button>
       </div>`;
     }).join('');
     $('wordList').innerHTML = html;
@@ -712,7 +712,7 @@
 
     // 播例句（无口型）。这里的例句是跟着单词自动连读的，
     // 所以要看「例句」开关：关掉显示就不再自动跟读，只读单词
-    // （卡片模式里那个「🔊 读例句」按钮是用户主动点的，不受此限）。
+    // （卡片模式里那个「读例句」按钮是用户主动点的，不受此限）。
     if (state.options.sentence) {
       await sleep(350, thisRun);   // 单词和例句之间留个换气间隔
       if (thisRun !== runId) {

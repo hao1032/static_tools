@@ -2,18 +2,19 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>黄金消消塔</title>
+  <link rel="icon" href="/shared/mark.svg">
+  <link rel="stylesheet" href="/shared/theme.css">
   <style>
     * { box-sizing:border-box }
     [hidden] { display:none !important }
     body { margin:0; background:black; color:#fff; font:16px system-ui,sans-serif; font-variant-numeric:tabular-nums; user-select:none; overflow:hidden }
-    canvas { display:block; width:100%; height:100vh; height:100dvh; touch-action:none }
-    header,footer { position:fixed; left:50%; transform:translateX(-50%); display:flex; align-items:center; pointer-events:none }
-    header { top:max(env(safe-area-inset-top),6px); width:min(98%,580px); justify-content:space-between; gap:8px }
+    canvas { display:block; width:100%; height:calc(100vh - var(--topbar-h)); }
+    .scorebar,footer { position:fixed; left:50%; transform:translateX(-50%); display:flex; align-items:center; pointer-events:none }
+    .scorebar { top:calc(var(--topbar-h) + 6px); width:min(98%,580px); justify-content:space-between; gap:8px }
     button,a { cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; font:inherit;
       background:none; color:inherit; border:0; padding:8px; min-height:44px; text-decoration:none; pointer-events:auto;
-      touch-action:manipulation; -webkit-tap-highlight-color:transparent }
+       }
     img { filter:invert(1); width:23px; height:23px }
     #stage { display:grid; justify-items:start; gap:4px; padding-inline:0; font-size:14px; white-space:nowrap }
     #stage img { width:15px; height:15px; vertical-align:middle }
@@ -22,16 +23,16 @@
     #meter i { display:block; height:100%; background:#80e6d5; transition:width .25s }
     #points { text-align:right; margin-left:auto; font-size:19px; color:#ffe290; font-weight:700 }
     small { display:block; font:12px system-ui; color:#bbb }
-    footer { bottom:max(18px,env(safe-area-inset-bottom)); width:min(96%,430px); justify-content:space-between }
+    footer { bottom:18px; width:min(96%,430px); justify-content:space-between }
     footer button { width:clamp(46px,14vw,62px); aspect-ratio:1; padding:0; background:#171717f7;
-      border:1px solid #e8ce82; border-radius:50%; box-shadow:0 2px 7px #0008; touch-action:none }
+      border:1px solid #e8ce82; border-radius:50%; box-shadow:0 2px 7px #0008; }
     footer img { width:26px; height:26px }
     footer button:active, footer button[data-key=drop] { background:#ffe28b }
     footer button:active img, footer button[data-key=drop] img { filter:none }
     footer button:disabled { opacity:.65 }
     #hold { width:clamp(64px,20vw,86px); height:60px; aspect-ratio:auto; border-radius:12px; color:#93ebd9;
       border-color:#589d90; background:#0b201d; flex-direction:column; gap:3px; font-size:12px }
-    #tray { position:fixed; bottom:calc(max(18px,env(safe-area-inset-bottom)) + 77px); left:50%; transform:translateX(-50%);
+    #tray { position:fixed; bottom:calc(18px + 77px); left:50%; transform:translateX(-50%);
       width:min(94%,420px); display:grid; gap:8px; pointer-events:none; font-size:13px }
     #stats,#queue,#turn { display:flex; align-items:center; justify-content:space-between; gap:6px }
     #stats,#turn { background:#100e0bee; border:1px solid #ffe39c38; border-radius:12px; padding:3px 9px }
@@ -49,7 +50,7 @@
     #bonus { color:#ffdf88; font-size:16px; font-weight:bold }
     #turn { padding:0 3px }
     #turn button { color:#ffdf88; font-size:13px; padding:0 6px; white-space:nowrap }
-    #turn #map { flex:1; gap:1px; padding:0; touch-action:none }
+    #turn #map { flex:1; gap:1px; padding:0; }
     #map i { flex:1; min-width:0; background:#544c3c; height:4px; border-radius:1px; pointer-events:none }
     #map .open { background:#6ccdbc }
     #map .here { background:#ffdc74; min-height:20px }
@@ -68,7 +69,7 @@
     #list button[aria-current=true] { color:#ffe398; background:#ffe39810 }
     #list small { margin-left:auto }
     #error { position:fixed; inset:40% 10%; text-align:center }
-    @media (min-aspect-ratio: 13/10) {
+
       #tray { left:2%; transform:none; bottom:50%; translate:0 50%; width:min(300px,23vw) }
       #stats { flex-wrap:wrap; justify-content:center }
       #status { text-align:center }
@@ -76,41 +77,13 @@
       #turn #map { flex-basis:100%; order:-1 }
       #turn button { min-height:34px }
       #hint,#bonus { padding:5px }
-    }
-    @media (max-height:520px) and (min-aspect-ratio:13/10) {
-      header { width:96%; align-items:flex-start }
-      footer { width:95%; bottom:8px }
-      footer button { width:46px }
-      #hold { height:48px; gap:0 }
-      #tray { gap:3px; width:26vw; left:1% }
-      #stats { gap:0; padding:1px }
-      #status { font-size:12px; line-height:1.25 }
-    }
-    @media (max-width:360px), (max-height:520px) {
-      header { gap:1px }
-      #stage { font-size:12px }
-      #queue { gap:2px }
-      #swap { padding:2px 4px }
-      .mini { width:27px; min-height:27px }
-      .mini i { width:6px; height:6px }
-    }
-    @media (min-aspect-ratio:13/10) and (max-width:740px) {
-      #queue { flex-wrap:wrap; justify-content:center }
-      #queue #swap { width:100%; min-height:32px }
-      #tray { width:23vw; gap:2px }
-      #turn button { padding:0 2px }
-    }
-    @media (max-width:340px) {
-      #stats { padding:2px 4px }
-      #moves { font-size:12px }
-      #queue { gap:1px }
-      #swap { gap:4px }
-    }
+
   </style>
 </head>
 <body>
+  <script src="/shared/layout.js" data-title="黄金消消塔" data-cat="游戏"></script>
   <canvas aria-label="黄金消消塔"></canvas>
-  <header>
+  <header class="scorebar">
     <button id="menu" title="暂停与菜单" aria-label="暂停与菜单"><img src="vendor/pause.svg" alt=""></button>
     <button id="stage" title="选择关卡">
       <span><b id="level"></b>　<span id="rings"></span> <img src="vendor/chevron-down.svg" alt=""></span>
@@ -149,7 +122,7 @@
     <p id="progress"></p>
     <div id="list" hidden></div>
     <div id="options">
-      <p id="help">横滑移动，轻点旋转，下滑速降。键盘用 ← → 移动，↑ 旋转，↓ 或空格速降。青色亮圈可直接消除，落定并连消后，越过红线就会失败。<br>交换下一块（C）与暂存或取回（H）每块共用一次机会，换块保留高度。第 3 关起横滑转塔，按 Q / E 换面，或点选色条上的青色缺口。<br>每圈 100 分，多圈和连消另加分。每落一块记一步，通关时比目标每少一步奖励 30 分。</p>
+      <p id="help">用 ← → 移动，↑ 旋转，↓ 或空格速降。青色亮圈可直接消除，落定并连消后，越过红线就会失败。<br>交换下一块（C）与暂存或取回（H）每块共用一次机会，换块保留高度。第 3 关起按 Q / E 换面，或点选色条上的青色缺口。<br>每圈 100 分，多圈和连消另加分。每落一块记一步，通关时比目标每少一步奖励 30 分。</p>
       <button id="advance"><img src="vendor/trophy.svg" alt="">下一关</button>
       <button id="resume"><img src="vendor/play.svg" alt=""><span>继续游戏</span></button>
       <button id="restart"><img src="vendor/rotate-ccw.svg" alt="">重新开始</button>

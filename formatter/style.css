@@ -181,8 +181,3 @@ body {
 .tree-value.boolean, .tree-value.null { color: #dc2626; }
 .tree-text { color: #334155; }
 .tree-comment { color: #94a3b8; font-style: italic; }
-
-@media (max-width: 860px) {
-  .layout { grid-template-columns: 1fr; }
-  .output-pane { order: 2; }
-}

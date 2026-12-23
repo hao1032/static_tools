@@ -67,7 +67,7 @@ main { max-width: 1190px; padding: 0 26px 56px; margin: auto; }
 .legend .green::before {
   width: 14px; height: 11px; background: #93e3d2; border: 1.5px solid; border-radius: 3px;
 }
-#scene { display: block; width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
+#scene { display: block; width: 100%;  user-select: none; -webkit-user-select: none; }
 #scene .board { cursor: grab; }
 #scene:active .board { cursor: grabbing; }
 #caption { font-size: 14px; text-align: center; color: var(--slate); padding: 0 10px 15px; }
@@ -78,7 +78,7 @@ main { max-width: 1190px; padding: 0 26px 56px; margin: auto; }
 #value { display: inline-block; min-width: 45px; color: var(--accent-strong); font-variant-numeric: tabular-nums; }
 #angle {
   flex: 1; min-width: 30px; margin: 0; cursor: pointer; accent-color: var(--accent);
-  height: 32px; touch-action: pan-y;
+  height: 32px;
 }
 #reset { justify-content: center; width: 38px; height: 38px; color: var(--slate); border-radius: 50%; }
 .guide { display: flex; flex-direction: column; padding: 24px 27px; }
@@ -143,50 +143,7 @@ dialog button { float: right; font-size: 26px; line-height: 1.2; width: 34px; }
 figure { margin: 0; flex: 1; }
 figure svg { width: 100%; display: block; }
 figcaption { color: var(--slate); font-size: 14px; }
-@media (max-width: 980px) {
-  main { padding: 0 16px 40px; }
-  .workspace { grid-template-columns: minmax(0,1.25fr) minmax(340px,1fr); }
-  .guide { padding: 18px; }
-  .controls { gap: 8px; padding: 12px; }
-  .legend { gap: 13px; }
-  .guide footer button { padding: 10px 12px; }
-}
-@media (max-width: 800px) {
-  main { max-width: 670px; }
-  .workspace, .review { grid-template-columns: 1fr; gap: 12px; }
-  #chapters button { flex-direction: column; gap: 0; font-size: 14px; padding: 6px 0; }
-  #chapters span { font-size: 12px; }
-  #chapters { margin-bottom: 12px; }
-  .intro { padding: 18px 0; }
-  .guide header { margin-bottom: 10px; }
-  .guide h2 { font-size: 21px; margin-bottom: 8px; }
-  .guide footer { padding-top: 14px; }
-  .guide p { margin-bottom: 10px; line-height: 1.7; }
-  .math { padding: 9px 14px; margin: 10px 0; line-height: 1.7; }
-  .review { margin-top: 12px; }
-}
-@media (max-width: 560px) {
-  main { padding: 0 10px 25px; }
-  .intro { position: relative; padding: 14px 4px 18px; }
-  .intro h2 { font-size: clamp(19px, 5.7vw, 25px); margin-top: 9px; }
-  #problem { position: absolute; right: 0; top: 9px; border: 0; background: none; color: var(--accent-strong); padding: 4px; font-size: 13px; gap: 5px; }
-  #problem svg { width: 16px; }
-  .legend { padding-top: 12px; font-size: 12px; gap: 10px; }
-  .legend span::before { width: 14px; margin-right: 4px; }
-  #caption { font-size: 12px; padding-bottom: 9px; }
-  .controls { padding: 8px 10px; font-size: 13px; gap: 6px; }
-  #animate { width: 91px; padding: 7px 2px; font-size: 13px; gap: 3px; }
-  #value { min-width: 26px; }
-  #reset { width: 30px; }
-  .guide { padding: 13px 15px 16px; }
-  .guide p, .math, dialog { font-size: 15px; }
-  .tip { font-size: 14px; }
-  dialog { padding: 16px; }
-  .figures { flex-direction: column; }
-  details { padding: 0 15px; }
-  summary { gap: 8px; }
-  #presets button { font-size: 13px; }
-}
+
 .workspace, details { scroll-margin-top: 64px; }
 #prev[hidden] { display: none; }
 #ac { background: linear-gradient(to left, #30b8a1 var(--share), currentColor var(--share)); }

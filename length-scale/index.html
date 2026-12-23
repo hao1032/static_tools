@@ -2,9 +2,9 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>长度有多大？· 三维长度探险</title>
-<link rel="stylesheet" href="/shared/theme.css" />
+<link rel="icon" href="/shared/mark.svg">
+  <link rel="stylesheet" href="/shared/theme.css" />
 <script src="/version-check.js" defer></script>
 <style>
   /* 标准设计 token 来自 /shared/theme.css；以下为 3D 场景专有色 + 旧变量别名 */
@@ -14,7 +14,7 @@
     --ink: var(--text);
     --panel: rgba(255,255,255,.82);
   }
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  * { box-sizing: border-box;  }
   html, body { height: 100%; margin: 0; }
   body {
     overflow: hidden;
@@ -191,13 +191,6 @@
   .controls .auto { background: linear-gradient(135deg,#46c08a,#1f9d6b); padding: 14px 20px; font-size: 15px; }
   .controls button:disabled { opacity: .4; cursor: not-allowed; box-shadow: none; }
 
-  @media (max-width: 720px) {
-    .scene { transform: scale(.78); }
-    .ladder { right: 8px; }
-    .ladder button { min-width: 60px; padding: 6px 8px; font-size: 12px; }
-    .hint { display: none; }
-    .hud .name { font-size: 24px; }
-  }
 </style>
 </head>
 <body>

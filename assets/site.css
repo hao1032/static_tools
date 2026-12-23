@@ -343,13 +343,3 @@
 .st-table { width: 100%; border-collapse: collapse; }
 .st-table th { text-align: left; font-weight: 650; color: var(--st-muted); font-size: 13px; }
 .st-table td, .st-table th { padding: 10px 12px; }
-
-/* ---------- 响应式 ---------- */
-@media (max-width: 640px) {
-  .st-wrap { padding: 20px 12px 48px; }
-  .st-heading { font-size: 24px; }
-  .st-card { padding: 16px; border-radius: 12px; }
-  .st-field { flex-wrap: wrap; }
-  .st-field > label { flex-basis: 100%; }
-  .st-tool { padding: 18px; }
-}

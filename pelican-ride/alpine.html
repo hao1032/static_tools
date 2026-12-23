@@ -1,13 +1,16 @@
 <!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>鹈鹕骑自行车 · 山湖花路</title>
-<style>
+<link rel="icon" href="/shared/mark.svg">
+  <link rel="stylesheet" href="/shared/theme.css">
+  <style>
   body { margin: 0; background: #8bd9ef }
-  svg { display: block; width: 100%; height: 100dvh; cursor: pointer; touch-action: manipulation }
+  body > svg { display: block; width: 100%; height: calc(100vh - var(--topbar-h)); cursor: pointer; }
   svg:focus-visible { outline: 4px solid #203555; outline-offset: -4px }
 </style>
+<body>
+  <script src="/shared/layout.js" data-title="鹈鹕骑自行车 · 山湖花路" data-cat="教育"></script>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 700" role="button" tabindex="0" aria-label="开始骑行">
   <title>鹈鹕骑自行车 · 山湖花路</title>
   <defs>
@@ -206,7 +209,7 @@
   <rect x="-6000" y="620" width="12000" height="155" fill="url(#flowers)"/>
 </svg>
 <script>
-const scene = document.querySelector('svg')
+const scene = document.querySelector('body > svg')
 const get = id => document.getElementById(id)
 const transform = (id, value) => get(id).setAttribute('transform', value)
 const path = (id, value) => get(id).setAttribute('d', value)
@@ -216,7 +219,7 @@ const layers = [
 ].map(([id, speed]) => ({ pattern: get(id), speed, width: +get(id).getAttribute('width') }))
 
 function resize() {
-  const ratio = innerWidth / innerHeight
+  const ratio = scene.clientWidth / scene.clientHeight
   const w = Math.max(620, 700 * ratio)
   const h = w / ratio
   const top = (700 - h) * .61

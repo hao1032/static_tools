@@ -14,13 +14,12 @@ body {
 
 /* 顶栏提示语（统一顶栏见 /shared/theme.css） */
 .topbar-hint { color: var(--muted); font-size: 13px; }
-@media (max-width: 760px) { .topbar-hint { display: none; } }
 
 /* 布局 */
 .layout {
   display: grid;
   grid-template-columns: 320px 1fr;
-  height: calc(100vh - 53px);
+  height: calc(100vh - var(--topbar-h));
 }
 
 /* 左侧面板 */
@@ -242,13 +241,3 @@ input[type="range"] { flex: 1; min-width: 80px; accent-color: var(--accent); }
 #speed { width: 80px; }
 
 /* 响应式 */
-@media (max-width: 900px) {
-  .layout {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto 1fr;
-    height: auto;
-  }
-  body { overflow: auto; }
-  .panel { max-height: 50vh; border-right: none; border-bottom: 1px solid var(--border); }
-  .viewer-pane { height: 60vh; }
-}

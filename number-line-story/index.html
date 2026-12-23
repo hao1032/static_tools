@@ -2,10 +2,10 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="适合初一的数轴动线段慢讲动画：一次只看一件事，逐步理解往返、距离相等和重合减速。">
   <title>数轴动线段 · 初一慢讲版</title>
-  <link rel="stylesheet" href="../shared/theme.css">
+  <link rel="icon" href="/shared/mark.svg">
+  <link rel="stylesheet" href="/shared/theme.css">
   <link rel="stylesheet" href="./style.css">
   <script src="../version-check.js" defer></script>
   <script src="./model.js" defer></script>
@@ -13,7 +13,7 @@
   <script src="./app.js" defer></script>
 </head>
 <body>
-    <script src="/shared/layout.js" data-title="数轴动线段 · 初一慢讲版" data-cat="七年级数学" data-brand-href="../#edu"></script>
+    <script src="/shared/layout.js" data-title="数轴动线段 · 初一慢讲版" data-cat="教育"></script>
 
   <main class="page">
     <div class="intro">
@@ -27,7 +27,7 @@
       <p>MN 以每秒 1 个单位向右运动，PQ 同时以每秒 3 个单位向右运动。Q 到 C 时，PQ 立即以原速返回；Q 回到 A 时，两条线段同时停止。运动中两条线段长度保持不变。设运动时间为 t 秒。</p>
       <figure class="problem-diagram">
         <figcaption>题目配图 · 出发时的位置（t＝0）</figcaption>
-        <div class="problem-axis-scroll" tabindex="0" role="region" aria-label="题目初始数轴，小屏幕可左右滑动查看">
+        <div class="problem-axis-scroll" tabindex="0" role="region" aria-label="题目初始数轴">
           <svg class="problem-axis" viewBox="0 0 960 164" role="img" aria-labelledby="problem-axis-title problem-axis-desc">
             <title id="problem-axis-title">题目中的初始数轴</title>
             <desc id="problem-axis-desc">从左到右依次为 P、A（与 Q 重合）、M、B（与 N 重合）、原点 0、C。A 表示负20，B 表示负8，C 表示16。P 在 Q 左边2个单位，M 在 N 左边4个单位，各点按数值比例绘制。</desc>
@@ -50,7 +50,7 @@
             </g>
           </svg>
         </div>
-        <p class="problem-axis-note">Q 与 A 重合，N 与 B 重合。图中各点都在同一条数轴上；小屏幕可左右滑动查看。</p>
+        <p class="problem-axis-note">Q 与 A 重合，N 与 B 重合。图中各点都在同一条数轴上。</p>
       </figure>
       <ol><li>t＝20 时，M、Q 分别表示什么数？</li><li>整个过程中，CQ＝PM 时，M 表示什么数？</li><li>增加规则：两条线段有重合部分时，速度均为原来的一半；重合消失后恢复原速。重合长度为 1.5 时，t 是多少？</li></ol>
     </section>
@@ -98,7 +98,7 @@
 
     <section id="milestones" class="milestones" hidden><div class="section-top"><h2>四次重合 1.5，点一下看现场</h2><span>第（3）问 · 实际运动时间</span></div><div id="milestone-buttons"></div><p>中间整条短尺都在长尺里面时，重合长度是 2。经过这一段，才会再次缩到 1.5。</p></section>
     <details class="recap"><summary>学完再打开：三问答案与解题笔记</summary><div id="recap-content"></div></details>
-    <footer>不着急记公式。先说清“谁在谁的哪边”，再用 路程＝速度 × 时间。</footer>
+
   </main>
 </body>
 </html>

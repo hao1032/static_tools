@@ -2,9 +2,9 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>植物保卫战 · 后院防线</title>
-<link rel="stylesheet" href="/shared/theme.css" />
+<link rel="icon" href="/shared/mark.svg">
+  <link rel="stylesheet" href="/shared/theme.css" />
 <style>
   :root {
     --ink: #21301f;
@@ -22,7 +22,7 @@
   }
   #app {
     position: fixed;
-    inset: 56px 0 0 0;
+    inset: var(--topbar-h) 0 0 0;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -31,9 +31,9 @@
   #stage {
     position: relative;
     width: min(100vw, calc(177.78vh - 99.6px));
-    height: min(56.25vw, calc(100vh - 56px));
+    height: min(56.25vw, calc(100vh - var(--topbar-h)));
     filter: drop-shadow(0 24px 60px rgba(0,0,0,.45));
-    touch-action: none;
+
   }
   canvas {
     width: 100%;
@@ -127,7 +127,7 @@
 <script src="/version-check.js" defer></script>
 </head>
 <body>
-  <script src="/shared/layout.js" data-title="植物保卫战 · 后院防线" data-cat="游戏" data-variant="on-paper"></script>
+  <script src="/shared/layout.js" data-title="植物保卫战 · 后院防线" data-cat="游戏"></script>
 <div id="app">
   <div id="stage">
     <canvas id="game"></canvas>
@@ -2046,8 +2046,6 @@
     toast('先在顶部选择植物', 1.2, '#e8e8e8');
   });
 
-  // 触屏拖动预览
-  canvas.addEventListener('pointerup', () => {});
 
   window.addEventListener('keydown', e => {
     if (e.code === 'Space') {

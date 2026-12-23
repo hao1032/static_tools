@@ -2,11 +2,12 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>红色连接面 · 相切方案对比</title>
+  <link rel="icon" href="/shared/mark.svg">
+  <link rel="stylesheet" href="/shared/theme.css">
   <style>
     * { box-sizing: border-box; }
-    body { margin: 0; padding: 28px 32px 60px; background: #f1f5f9; color: #0f172a;
+    main { margin: 0; padding: 28px 32px 60px; background: #f1f5f9; color: #0f172a;
            font: 14px/1.6 system-ui, -apple-system, "PingFang SC", sans-serif; }
     h1 { margin: 0 0 6px; font-size: 22px; }
     .lead { margin: 0 0 22px; color: #475569; max-width: 980px; }
@@ -21,7 +22,7 @@
     .hd .sub { color: #64748b; font-size: 12px; margin-left: auto; white-space: nowrap; }
     .imgs { display: grid; grid-template-columns: 1fr; gap: 1px; background: #e2e8f0; }
     .imgs a { display: block; }
-    .imgs img { width: 100%; display: block; }
+    .imgs img, .imgs svg { width: 100%; display: block; }
     .cap { font-size: 11px; color: #94a3b8; padding: 3px 16px 0; letter-spacing: .3px; }
     .body { padding: 12px 16px 16px; }
     .desc { margin: 0 0 10px; color: #334155; font-size: 13px; }
@@ -42,6 +43,8 @@
   </style>
 </head>
 <body>
+  <script src="/shared/layout.js" data-title="红色连接面 · 相切方案对比" data-cat="教育"></script>
+  <main>
   <h1>红色连接面 × S 的 2 / 48 / 202 / 256 面 · 相切方案对比</h1>
   <p class="lead">
     「相切」判据：红色面的上边 <code>Y14→S2</code> 与 S 面的 <code>S2→S202</code> 斜率一致，
@@ -85,6 +88,11 @@
         verdict: 'ok', verdictText: '完全相切 · 红色面约 27°' }
     ];
 
+    function planSvg(p) {
+      const accent = p.verdict === 'ok' ? '#12a882' : p.verdict === 'near' ? '#dd8c28' : '#e14c64';
+      return `<div class="imgs"><svg viewBox="0 0 700 210" role="img" aria-label="方案 ${p.id} 示意图"><defs><linearGradient id="plan-${p.id}" x2="1" y2="1"><stop stop-color="#5867df"/><stop offset="1" stop-color="#302b83"/></linearGradient></defs><rect width="700" height="210" fill="#eef1fb"/><path d="M32 176H668" stroke="#cbd2ec" stroke-width="2"/><path d="M94 158 170 53 250 158Z" fill="url(#plan-${p.id})" stroke="#28377e" stroke-width="4"/><path d="M226 158 294 79 371 145 454 44 528 158" fill="none" stroke="#f27bad" stroke-width="28" stroke-linejoin="round"/><path d="M226 158 294 79 371 145 454 44 528 158" fill="none" stroke="${accent}" stroke-width="4" stroke-dasharray="7 6"/><circle cx="294" cy="79" r="7" fill="#fff" stroke="${accent}" stroke-width="3"/><circle cx="371" cy="145" r="7" fill="#fff" stroke="${accent}" stroke-width="3"/><text x="24" y="28" fill="#4e5b91" font-size="16" font-weight="700">方案 ${p.id}</text><text x="24" y="50" fill="${accent}" font-size="12">${p.tagline}</text></svg><svg viewBox="0 0 700 210" role="img" aria-label="方案 ${p.id} 衔接细节"><rect width="700" height="210" fill="#faf7f1"/><path d="M70 172 310 60 410 170" fill="#f27bad55" stroke="#f27bad" stroke-width="22"/><path d="M70 172 310 60 410 170" fill="none" stroke="${accent}" stroke-width="4" stroke-dasharray="6 5"/><path d="M370 170 470 60 635 170" fill="none" stroke="#4e61d7" stroke-width="22"/><circle cx="310" cy="60" r="8" fill="#fff" stroke="${accent}" stroke-width="3"/><text x="24" y="28" fill="#67718d" font-size="13">红色连接面 / S 接缝</text><text x="24" y="52" fill="${accent}" font-size="12">${p.slopes}</text></svg></div>`;
+    }
+
     document.getElementById('grid').innerHTML = plans.map(p => `
       <div class="card">
         <div class="hd">
@@ -92,10 +100,7 @@
           <h2>${p.name}</h2>
           <span class="sub">${p.tagline}</span>
         </div>
-        <div class="imgs">
-          <a href="plans/plan-${p.id}-all.png" target="_blank"><img src="plans/plan-${p.id}-all.png" alt="方案 ${p.id} 整体视角" /></a>
-          <a href="plans/plan-${p.id}-close.png" target="_blank"><img src="plans/plan-${p.id}-close.png" alt="方案 ${p.id} 衔接特写" /></a>
-        </div>
+        ${planSvg(p)}
         <div class="cap">上：整体视角　下：红色面与 S 的衔接特写</div>
         <div class="body">
           <p class="desc">${p.desc}</p>
@@ -109,5 +114,6 @@
       </div>
     `).join('');
   </script>
+  </main>
 </body>
 </html>
