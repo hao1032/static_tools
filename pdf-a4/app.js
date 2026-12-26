@@ -3,7 +3,7 @@
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var state = {
-    bytes: null, fileName: '', srcDoc: null, box: null,
+    bytes: null, fileName: '', srcDoc: null, box: null, inputType: 'pdf',
     mode: 'columns', userTouched: false, rowCuts: null,
     result: null, blobUrl: null, revokeTimer: null
   };
@@ -19,6 +19,56 @@
   function fmtPct(v) {
     var n = v * 100;
     return (Math.abs(n - Math.round(n)) < 0.05 ? Math.round(n) : n.toFixed(1)) + '%';
+  }
+
+  function loadScript(src, test) {
+    if (test()) return Promise.resolve();
+    return new Promise(function (resolve, reject) {
+      var script = document.createElement('script');
+      script.src = src;
+      script.onload = function () { test() ? resolve() : reject(new Error('依赖库加载失败')); };
+      script.onerror = function () { reject(new Error('Word 渲染组件加载失败，请检查网络后重试')); };
+      document.head.appendChild(script);
+    });
+  }
+
+  async function wordToPdf(bytes) {
+    await loadScript('https://cdn.jsdelivr.net/npm/docx-preview@0.3.6/dist/docx-preview.min.js', function () {
+      return !!(window.docx && window.docx.renderAsync);
+    });
+    await loadScript('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js', function () {
+      return !!window.html2canvas;
+    });
+    var host = document.createElement('div');
+    var styles = document.createElement('div');
+    host.style.cssText = 'position:fixed;left:-20000px;top:0;z-index:-1;';
+    styles.style.display = 'none';
+    document.body.appendChild(styles);
+    document.body.appendChild(host);
+    try {
+      await window.docx.renderAsync(bytes, host, styles, {
+        className: 'docx', inWrapper: true, breakPages: true,
+        ignoreWidth: false, ignoreHeight: false, renderHeaders: true, renderFooters: true
+      });
+      var pages = host.querySelectorAll('.docx-wrapper > section.docx');
+      if (!pages.length) pages = host.querySelectorAll('section.docx');
+      if (!pages.length) throw new Error('无法识别 Word 文档分页');
+      var pdf = await PDFLib.PDFDocument.create();
+      for (var i = 0; i < pages.length; i++) {
+        var canvas = await window.html2canvas(pages[i], {
+          backgroundColor: '#ffffff', scale: 1.5, useCORS: true, logging: false
+        });
+        var data = canvas.toDataURL('image/png').split(',')[1];
+        var raw = atob(data), png = new Uint8Array(raw.length);
+        for (var j = 0; j < raw.length; j++) png[j] = raw.charCodeAt(j);
+        var image = await pdf.embedPng(png);
+        var page = pdf.addPage([canvas.width / 1.5 * 0.75, canvas.height / 1.5 * 0.75]);
+        page.drawImage(image, { x: 0, y: 0, width: page.getWidth(), height: page.getHeight() });
+      }
+      return await pdf.save();
+    } finally {
+      host.remove(); styles.remove();
+    }
   }
 
   function readOptions() {
@@ -224,13 +274,18 @@
     renderMap(opts, state.result ? state.result.info : null);
     setStatus('正在生成 A4 PDF…', 'idle');
     try {
-      var res = await A4Core.convert(state.bytes, opts, window.PDFLib);
+      var inputBytes = state.bytes;
+      if (state.inputType === 'docx') {
+        setStatus('正在渲染 Word 页面…', 'idle');
+        inputBytes = await wordToPdf(state.bytes);
+      }
+      var res = await A4Core.convert(inputBytes, opts, window.PDFLib);
       state.result = res;
       var info = res.info;
       var scales = info.outputPages.map(function (p) { return fmtPct(p.scale); });
       var uniq = scales.filter(function (v, i) { return scales.indexOf(v) === i; }).join(' / ');
       setStatus('✓ ' + info.sourceCount + ' 页原件 → ' + info.outputCount + ' 页 ' + info.paper +
-        '，内容缩放 ' + uniq + '；文字为矢量，可选中复制。', '');
+        '，内容缩放 ' + uniq + (state.inputType === 'docx' ? '；Word 页面已渲染为图像。' : '；文字为矢量，可选中复制。'), '');
       $('pdfInfo').textContent = info.outputCount + ' 页 · ' + fmtSize(info.paperSize[0]) + ' × ' + fmtSize(info.paperSize[1]) +
         ' · ' + (res.bytes.length / 1048576).toFixed(2) + ' MB';
       setPreview(res.bytes);
@@ -242,29 +297,36 @@
 
   async function loadFile(file) {
     if (!file) return;
-    if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') {
-      setStatus('请选择 PDF 文件。', 'err'); return;
-    }
+    var isPdf = /\.pdf$/i.test(file.name) || file.type === 'application/pdf';
+    var isDocx = /\.docx$/i.test(file.name) || file.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    if (!isPdf && !isDocx) { setStatus('请选择 PDF 或 DOCX 文件。', 'err'); return; }
     setStatus('正在读取 ' + file.name + ' …', 'idle');
     try {
       var buf = await file.arrayBuffer();
       var bytes = new Uint8Array(buf);
-      var head = String.fromCharCode.apply(null, bytes.subarray(0, 5));
-      if (head.indexOf('%PDF') !== 0) throw new Error('不是有效的 PDF 文件');
-      var doc = await PDFLib.PDFDocument.load(bytes, { ignoreEncryption: true });
-      if (!doc.getPageCount()) throw new Error('PDF 没有页面');
-      var p = doc.getPage(0);
-      var box = A4Core.displayBox({ width: p.getWidth(), height: p.getHeight() }, p.getRotation().angle);
+      var doc = null, box;
+      if (isPdf) {
+        var head = String.fromCharCode.apply(null, bytes.subarray(0, 5));
+        if (head.indexOf('%PDF') !== 0) throw new Error('不是有效的 PDF 文件');
+        doc = await PDFLib.PDFDocument.load(bytes, { ignoreEncryption: true });
+        if (!doc.getPageCount()) throw new Error('PDF 没有页面');
+        var p = doc.getPage(0);
+        box = A4Core.displayBox({ width: p.getWidth(), height: p.getHeight() }, p.getRotation().angle);
+      } else {
+        // Word 页面尺寸按常见 A4 预览估算，实际分页由 DOCX 渲染器完成。
+        box = { w: 595.28, h: 841.89, rot: 0 };
+      }
 
       state.bytes = bytes;
       state.fileName = file.name;
       state.srcDoc = doc;
       state.box = box;
+      state.inputType = isDocx ? 'docx' : 'pdf';
       state.result = null;
       state.rowCuts = null;
 
-      $('fileInfo').textContent = file.name + ' · ' + doc.getPageCount() + ' 页 · ' +
-        (bytes.length / 1048576).toFixed(2) + ' MB · 每页 ' + fmtSize(box.w) + ' × ' + fmtSize(box.h);
+      $('fileInfo').textContent = file.name + (doc ? ' · ' + doc.getPageCount() + ' 页' : '') + ' · ' +
+        (bytes.length / 1048576).toFixed(2) + ' MB' + (doc ? ' · 每页 ' + fmtSize(box.w) + ' × ' + fmtSize(box.h) : ' · Word 页面将在浏览器中渲染');
 
       if (!state.userTouched) {
         var s = A4Core.suggest([box.w, box.h]);
@@ -327,7 +389,7 @@
     if (!state.blobUrl) return;
     var a = document.createElement('a');
     a.href = state.blobUrl;
-    a.download = state.fileName.replace(/\.pdf$/i, '') + '_A4.pdf';
+    a.download = state.fileName.replace(/\.(pdf|docx)$/i, '') + '_A4.pdf';
     document.body.appendChild(a); a.click(); a.remove();
   });
   $('open').addEventListener('click', function () { if (state.blobUrl) window.open(state.blobUrl, '_blank'); });
