@@ -1,0 +1,5 @@
+html2canvas 1.4.1
+Copyright (c) 2022 Niklas von Hertzen
+
+Released under the MIT License. The full license text is available at
+https://opensource.org/licenses/MIT

@@ -3,7 +3,7 @@
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var state = {
-    bytes: null, fileName: '', srcDoc: null, box: null, inputType: 'pdf',
+    bytes: null, fileName: '', srcDoc: null, box: null, inputType: 'pdf', docxPdf: null,
     mode: 'columns', userTouched: false, rowCuts: null,
     result: null, blobUrl: null, revokeTimer: null
   };
@@ -33,10 +33,11 @@
   }
 
   async function wordToPdf(bytes) {
-    await loadScript('https://cdn.jsdelivr.net/npm/docx-preview@0.3.6/dist/docx-preview.min.js', function () {
+    await loadScript('vendor/jszip.min.js', function () { return !!window.JSZip; });
+    await loadScript('vendor/docx-preview.min.js', function () {
       return !!(window.docx && window.docx.renderAsync);
     });
-    await loadScript('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js', function () {
+    await loadScript('vendor/html2canvas.min.js', function () {
       return !!window.html2canvas;
     });
     var host = document.createElement('div');
@@ -54,18 +55,35 @@
       if (!pages.length) pages = host.querySelectorAll('section.docx');
       if (!pages.length) throw new Error('无法识别 Word 文档分页');
       var pdf = await PDFLib.PDFDocument.create();
+      var sourceWidth = parseFloat(pages[0].style.width);
+      if (!(sourceWidth > 0)) sourceWidth = pages[0].getBoundingClientRect().width * 0.75;
+      // DOCX preview may lay out content taller than the declared page. Keep
+      // that overflow in the intermediate PDF so long documents are not clipped.
+      var declaredHeight = parseFloat(pages[0].style.minHeight || pages[0].style.height) || 0;
+      var sourceHeight = Math.max(declaredHeight, pages[0].getBoundingClientRect().height * 0.75);
+      if (!(sourceHeight > 0)) sourceHeight = 841.89;
+      var article = pages[0].querySelector('article');
+      var columnCount = article ? parseInt(getComputedStyle(article).columnCount, 10) : 1;
       for (var i = 0; i < pages.length; i++) {
+        var oldHeight = pages[i].style.height, oldOverflow = pages[i].style.overflow;
+        pages[i].style.height = sourceHeight + 'pt';
+        pages[i].style.overflow = 'hidden';
         var canvas = await window.html2canvas(pages[i], {
           backgroundColor: '#ffffff', scale: 1.5, useCORS: true, logging: false
         });
+        pages[i].style.height = oldHeight;
+        pages[i].style.overflow = oldOverflow;
         var data = canvas.toDataURL('image/png').split(',')[1];
         var raw = atob(data), png = new Uint8Array(raw.length);
         for (var j = 0; j < raw.length; j++) png[j] = raw.charCodeAt(j);
         var image = await pdf.embedPng(png);
-        var page = pdf.addPage([canvas.width / 1.5 * 0.75, canvas.height / 1.5 * 0.75]);
+        var page = pdf.addPage([sourceWidth, sourceHeight]);
         page.drawImage(image, { x: 0, y: 0, width: page.getWidth(), height: page.getHeight() });
       }
-      return await pdf.save();
+      return {
+        bytes: await pdf.save(), box: { w: sourceWidth, h: sourceHeight, rot: 0 },
+        columns: columnCount || 1, pageCount: pages.length
+      };
     } finally {
       host.remove(); styles.remove();
     }
@@ -276,8 +294,28 @@
     try {
       var inputBytes = state.bytes;
       if (state.inputType === 'docx') {
-        setStatus('正在渲染 Word 页面…', 'idle');
-        inputBytes = await wordToPdf(state.bytes);
+        if (!state.docxPdf) {
+          setStatus('正在渲染 Word 页面…', 'idle');
+          state.docxPdf = await wordToPdf(state.bytes);
+          state.box = state.docxPdf.box;
+          $('fileInfo').textContent = state.fileName + ' · ' + state.docxPdf.pageCount +
+            ' 页 Word 预览 · ' + (state.bytes.length / 1048576).toFixed(2) + ' MB · 每页 ' +
+            fmtSize(state.box.w) + ' × ' + fmtSize(state.box.h);
+          if (!state.userTouched) {
+            if (state.docxPdf.columns > 1) {
+              state.mode = 'columns';
+              $('cuts').value = evenCuts(state.docxPdf.columns).join(',');
+              $('paper').value = 'A4';
+            } else {
+              state.mode = 'fit';
+              $('paper').value = state.box.w > state.box.h ? 'A4-landscape' : 'A4';
+            }
+            syncModeUI();
+          }
+        }
+        inputBytes = state.docxPdf.bytes;
+        opts = readOptions();
+        renderMap(opts, state.result ? state.result.info : null);
       }
       var res = await A4Core.convert(inputBytes, opts, window.PDFLib);
       state.result = res;
@@ -313,7 +351,7 @@
         var p = doc.getPage(0);
         box = A4Core.displayBox({ width: p.getWidth(), height: p.getHeight() }, p.getRotation().angle);
       } else {
-        // Word 页面尺寸按常见 A4 预览估算，实际分页由 DOCX 渲染器完成。
+        // 页面尺寸和栏数在 Word 页面渲染后读取。
         box = { w: 595.28, h: 841.89, rot: 0 };
       }
 
@@ -322,6 +360,7 @@
       state.srcDoc = doc;
       state.box = box;
       state.inputType = isDocx ? 'docx' : 'pdf';
+      state.docxPdf = null;
       state.result = null;
       state.rowCuts = null;
 
