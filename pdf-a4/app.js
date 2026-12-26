@@ -21,25 +21,13 @@
     return (Math.abs(n - Math.round(n)) < 0.05 ? Math.round(n) : n.toFixed(1)) + '%';
   }
 
-  function loadScript(src, test) {
-    if (test()) return Promise.resolve();
-    return new Promise(function (resolve, reject) {
-      var script = document.createElement('script');
-      script.src = src;
-      script.onload = function () { test() ? resolve() : reject(new Error('依赖库加载失败')); };
-      script.onerror = function () { reject(new Error('Word 渲染组件加载失败，请检查网络后重试')); };
-      document.head.appendChild(script);
-    });
-  }
-
   async function wordToPdf(bytes) {
-    await loadScript('vendor/jszip.min.js', function () { return !!window.JSZip; });
-    await loadScript('vendor/docx-preview.min.js', function () {
-      return !!(window.docx && window.docx.renderAsync);
-    });
-    await loadScript('vendor/html2canvas.min.js', function () {
-      return !!window.html2canvas;
-    });
+    if (!window.JSZip || typeof window.JSZip.loadAsync !== 'function') {
+      throw new Error('本地 JSZip 未正确加载，请刷新页面后重试');
+    }
+    if (!window.docx || typeof window.docx.renderAsync !== 'function' || !window.html2canvas) {
+      throw new Error('本地 Word 渲染组件未正确加载，请刷新页面后重试');
+    }
     var host = document.createElement('div');
     var styles = document.createElement('div');
     host.style.cssText = 'position:fixed;left:-20000px;top:0;z-index:-1;';
