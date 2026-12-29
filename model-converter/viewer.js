@@ -1,6 +1,6 @@
 import * as T from './vendor/three.js';
 import { bounds } from './mesh-analysis.js';
-import { pickSurface, surfaceOrbit } from './orbit.js';
+import { bindNavigation, fitCamera, indexSurface, pickSurface } from './orbit.js';
 import { beginSelection } from './selection.js';
 import { bindOptions, preference, remember } from './preferences.js';
 
@@ -13,15 +13,13 @@ const directions = [
 ];
 let panes = [],
   orthographic = preference('orthographic', true),
-  style = preference('style', 0, [0, 1, 2]),
-  syncing = false;
+  style = preference('style', 0, [0, 1, 2]);
 let visible = [],
   selected = new Set(),
   onSelect;
 const tint = new T.Color('#49b9ae');
 
-// OrbitControls listens on the canvas itself. Keep its pointer events, but
-// suppress compatibility mouse events and bubbling to page-level gestures.
+// Keep canvas pointer events but suppress page-level mouse gestures.
 function containRightDrag(event) {
   if (event.button !== 2 && !(event.buttons & 2)) return;
   if (event.cancelable) event.preventDefault();
@@ -54,18 +52,12 @@ class Pane {
     this.observer = new ResizeObserver(() => this.resize());
     this.observer.observe(host);
     renderer.domElement.addEventListener('pointerdown', (e) => {
-      this.anchor = null;
-      if (e.button !== 0 || e.shiftKey) return;
-      if (onSelect && !e.altKey) {
-        // Claim the gesture before OrbitControls registers its drag listeners.
+      if (onSelect && e.button === 0 && !e.shiftKey && !e.altKey) {
         e.stopImmediatePropagation();
         beginSelection(e, this, onSelect);
-        return;
       }
-      if (e.ctrlKey || e.metaKey) return;
-      const hit = pickSurface(e, this.camera, this.meshes);
-      if (hit) this.anchor = surfaceOrbit(this.camera, this.controls.target, hit.point);
     });
+    this.cancelNavigation = bindNavigation(renderer.domElement, this);
     renderer.domElement.ondblclick = (e) => {
       if (onSelect) return;
       const hit = pickSurface(e, this.camera, this.meshes);
@@ -87,7 +79,7 @@ class Pane {
     this.clear();
     const { min, max } = bounds(parts);
     this.box = new T.Box3(new T.Vector3(...min), new T.Vector3(...max));
-    const center = this.box.getCenter(new T.Vector3());
+    const center = (this.center = this.box.getCenter(new T.Vector3()));
     this.span = this.box.getSize(new T.Vector3()).length() || 1;
     this.meshes = parts.map(({ p, i, color }) => {
       const geo = new T.BufferGeometry();
@@ -108,12 +100,16 @@ class Pane {
         }),
       );
       solid.userData.base = base;
+      indexSurface(solid);
       const wire = new T.Mesh(geo, new T.MeshBasicMaterial({ color: 0x21465b, wireframe: true }));
       solid.add(wire);
       this.group.add(solid);
       return solid;
     });
     this.grid = new T.GridHelper(this.span * 2, 32, 0xa2b9bb, 0xc8d8dc);
+    // The reference grid stays behind the solid even when viewed from below.
+    this.grid.renderOrder = -1;
+    this.grid.material.depthWrite = false;
     this.grid.rotation.x = Math.PI / 2;
     this.grid.position.set(center.x, center.y, min[2] - this.span * 0.008);
     this.axes = new T.AxesHelper(this.span * 0.19);
@@ -121,36 +117,21 @@ class Pane {
     this.frame = new T.Box3Helper(this.box, 0x148576);
     this.group.add(this.grid, this.axes, this.frame);
     this.project(false);
-    this.appearance();
   }
   project(keepDirection = true) {
     this.cancelSelection?.();
-    this.anchor = null;
-    const dir = keepDirection ? this.camera?.position.clone().sub(this.controls.target).normalize() : null;
-    this.controls?.dispose();
-    const near = this.span / 10000,
-      far = this.span * 500;
-    const camera = (this.camera = orthographic
-      ? new T.OrthographicCamera(-1, 1, 1, -1, near, far)
-      : new T.PerspectiveCamera(38, 1, near, far));
-    camera.up.set(0, 0, 1);
-    this.controls = new T.OrbitControls(camera, this.renderer.domElement);
-    this.controls.addEventListener('end', () => {
-      this.anchor = null;
-    });
-    this.controls.addEventListener('change', () => {
-      if (!syncing) this.anchor?.();
-      this.change();
-    });
-    this.resize();
-    this.fit(this.box, dir);
+    const orientation = keepDirection && this.camera?.quaternion;
+    this.camera = orthographic ? new T.OrthographicCamera() : new T.PerspectiveCamera(38);
+    if (orientation) this.camera.quaternion.copy(orientation);
+    this.resize(false);
+    this.fit(this.box, orientation ? null : undefined);
   }
-  resize() {
+  resize(draw = true) {
     const w = this.host.clientWidth,
       h = this.host.clientHeight;
     if (!w || !h || !this.camera) return;
     this.renderer.setSize(w, h, false);
-    const aspect = (this.aspect = w / h);
+    const aspect = w / h;
     const half = (this.span * 0.56) / Math.min(aspect, 1);
     Object.assign(this.camera, {
       aspect,
@@ -160,22 +141,11 @@ class Pane {
       bottom: -half,
     });
     this.camera.updateProjectionMatrix();
-    this.draw();
+    if (draw) this.draw();
   }
-  fit(box = this.box, dir) {
-    const cam = this.camera,
-      controls = this.controls;
-    const size = box.getSize(new T.Vector3()).length() || this.span;
-    const direction = dir || new T.Vector3(...directions[$('view').selectedIndex]);
-    controls.target.copy(box.getCenter(new T.Vector3()));
-    cam.position
-      .copy(direction)
-      .normalize()
-      .multiplyScalar(orthographic ? this.span * 2 : (size * 1.65) / Math.min(this.aspect || 1, 1))
-      .add(controls.target);
-    cam.zoom = orthographic ? this.span / size : 1;
-    cam.updateProjectionMatrix();
-    controls.update();
+  fit(box = this.box, direction = new T.Vector3(...directions[$('view').selectedIndex])) {
+    this.cancelNavigation();
+    fitCamera(this.camera, this.center, this.span, box, direction);
     this.change();
   }
   appearance() {
@@ -192,30 +162,31 @@ class Pane {
     this.draw();
   }
   draw() {
-    this.renderer.render(this.scene, this.camera);
+    // Coalesce multiple pointer events and synchronized updates into one frame.
+    if (this.frameRequest != null) return;
+    this.frameRequest = requestAnimationFrame(() => {
+      this.frameRequest = null;
+      this.renderer.render(this.scene, this.camera);
+    });
   }
   change() {
     this.draw();
-    if (syncing || !$('sync').checked) return;
-    syncing = true;
-    try {
-      for (const other of panes) {
-        if (other === this || !other.camera || other.camera.type !== this.camera.type) continue;
-        other.controls.target.copy(this.controls.target);
-        other.camera.position.copy(this.camera.position);
-        other.camera.zoom = this.camera.zoom;
-        other.camera.updateProjectionMatrix();
-        other.controls.update();
-        other.draw();
-      }
-    } finally {
-      syncing = false;
+    if (!$('sync').checked) return;
+    for (const other of panes) {
+      if (other === this || other.camera?.type !== this.camera.type) continue;
+      other.camera.position.copy(this.camera.position);
+      other.camera.quaternion.copy(this.camera.quaternion);
+      const { zoom, near, far } = this.camera;
+      Object.assign(other.camera, { zoom, near, far });
+      other.camera.updateProjectionMatrix();
+      other.draw();
     }
   }
   dispose() {
+    cancelAnimationFrame(this.frameRequest);
     this.cancelSelection?.();
     this.observer.disconnect();
-    this.controls.dispose();
+    this.cancelNavigation();
     this.clear();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
